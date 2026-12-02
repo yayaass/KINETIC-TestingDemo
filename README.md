@@ -11,7 +11,7 @@ Team: Yahia, Ramy, Seif, Mark
 You need: **.NET 10 SDK** and **Git**. You do **not** need SQL Server, because the tests use an in-memory database and a fake email service.
 
 ```
-git clone <repo-url>
+git clone https://github.com/yayaass/KINETIC-TestingDemo.git
 cd KINETIC-TestingDemo
 dotnet test
 ```
