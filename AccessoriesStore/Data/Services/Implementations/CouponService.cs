@@ -81,7 +81,7 @@ namespace AccessoriesStore.Data.Services.Implementations
                 return "This coupon has reached its usage limit.";
             }
 
-            if (subtotal < coupon.MinimumOrderAmount)
+            if (subtotal <= coupon.MinimumOrderAmount)
             {
                 return "This coupon needs a minimum order of " + coupon.MinimumOrderAmount + " EGP.";
             }
