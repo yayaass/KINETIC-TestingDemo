@@ -1,0 +1,362 @@
+﻿@using System.Globalization
+@using AccessoriesStore.ViewModels.Admin
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+
+    // ---- numbers for the sales curve ----
+    var trend = (Model.SalesTrend ?? new List<DailySalesPoint>()).OrderBy(d => d.Date).ToList();
+    decimal trendTotal = trend.Sum(d => d.Sales);
+    int trendOrders = trend.Sum(d => d.Orders);
+    var bestDay = trend.OrderByDescending(d => d.Sales).FirstOrDefault();
+
+    const double W = 900;
+    const double H = 300;
+    const double padLeft = 64;
+    const double padRight = 20;
+    const double padTop = 20;
+    const double padBottom = 36;
+    double plotW = W - padLeft - padRight;
+    double plotH = H - padTop - padBottom;
+    double baseY = padTop + plotH;
+
+    decimal niceMax = NiceMax(trend.Count > 0 ? trend.Max(d => d.Sales) : 0);
+
+    var points = new List<(double X, double Y)>();
+    for (int i = 0; i < trend.Count; i++)
+    {
+        double px = trend.Count == 1 ? padLeft + plotW / 2 : padLeft + plotW * i / (trend.Count - 1);
+        double py = baseY - (double)(trend[i].Sales / niceMax) * plotH;
+        points.Add((px, py));
+    }
+
+    string linePath = SmoothPath(points);
+    string areaPath = points.Count > 0
+        ? linePath + " L" + F(points[points.Count - 1].X) + " " + F(baseY) + " L" + F(points[0].X) + " " + F(baseY) + " Z"
+        : "";
+
+    // the axis labels are built here as text, because Razor treats a <text> tag inside a loop in a special way
+    var labelsSvg = new System.Text.StringBuilder();
+
+    for (int g = 0; g <= 4; g++)
+    {
+        double labelY = baseY - plotH * g / 4;
+        decimal labelValue = niceMax * g / 4;
+        labelsSvg.Append(Label(padLeft - 10, labelY + 5, "end", labelValue.ToString("#,##0", CultureInfo.InvariantCulture)));
+    }
+
+    for (int i = 0; i < trend.Count; i++)
+    {
+        if (i % 6 == 0 || i == trend.Count - 1)
+        {
+            labelsSvg.Append(Label(points[i].X, H - 10, "middle", trend[i].Date.ToString("MMM d", CultureInfo.InvariantCulture)));
+        }
+    }
+}
+@functions {
+    string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // one axis label as an SVG text element
+    string Label(double x, double y, string anchor, string text)
+    {
+        return "<text class=\"chart__label\" x=\"" + F(x) + "\" y=\"" + F(y) + "\" text-anchor=\"" + anchor + "\">"
+               + System.Net.WebUtility.HtmlEncode(text) + "</text>";
+    }
+
+    // rounds the highest value up to a clean number, so the grid lines read 200, 400, 600, 800
+    decimal NiceMax(decimal value)
+    {
+        if (value <= 0)
+        {
+            return 100;
+        }
+
+        double magnitude = Math.Pow(10, Math.Floor(Math.Log10((double)value)));
+        double[] steps = { 1, 2, 4, 8, 10 };
+
+        foreach (double step in steps)
+        {
+            double candidate = step * magnitude;
+
+            if (candidate >= (double)value)
+            {
+                return (decimal)candidate;
+            }
+        }
+
+        return (decimal)(10 * magnitude);
+    }
+
+    // turns the points into a smooth curve (control points are kept between neighbours, so it never dips below zero)
+    string SmoothPath(List<(double X, double Y)> pts)
+    {
+        if (pts.Count == 0)
+        {
+            return "";
+        }
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append("M" + F(pts[0].X) + " " + F(pts[0].Y));
+
+        for (int i = 0; i < pts.Count - 1; i++)
+        {
+            var p0 = i > 0 ? pts[i - 1] : pts[i];
+            var p1 = pts[i];
+            var p2 = pts[i + 1];
+            var p3 = i + 2 < pts.Count ? pts[i + 2] : p2;
+
+            double c1x = p1.X + (p2.X - p0.X) / 6;
+            double c1y = p1.Y + (p2.Y - p0.Y) / 6;
+            double c2x = p2.X - (p3.X - p1.X) / 6;
+            double c2y = p2.Y - (p3.Y - p1.Y) / 6;
+
+            double low = Math.Min(p1.Y, p2.Y);
+            double high = Math.Max(p1.Y, p2.Y);
+            c1y = Math.Min(Math.Max(c1y, low), high);
+            c2y = Math.Min(Math.Max(c2y, low), high);
+
+            sb.Append(" C" + F(c1x) + " " + F(c1y) + ", " + F(c2x) + " " + F(c2y) + ", " + F(p2.X) + " " + F(p2.Y));
+        }
+
+        return sb.ToString();
+    }
+}
+
+<div class="admin-head">
+    <span class="eyebrow eyebrow--gold">Admin</span>
+    <h1>Dashboard</h1>
+</div>
+
+<!-- TOP NUMBERS -->
+<div class="stat-grid">
+
+    <div class="stat">
+        <span class="eyebrow stat__label">Today</span>
+        <p class="stat__value">@Model.TodayOrders orders</p>
+        <div class="stat__line">
+            <span>Sales</span>
+            <strong>@Model.TodaySales.ToString("N0", CultureInfo.InvariantCulture) EGP</strong>
+        </div>
+    </div>
+
+    <div class="stat">
+        <span class="eyebrow stat__label">This month</span>
+        <p class="stat__value">@Model.MonthOrders orders</p>
+        <div class="stat__line">
+            <span>Expected sales</span>
+            <strong>@Model.MonthSales.ToString("N0", CultureInfo.InvariantCulture) EGP</strong>
+        </div>
+        <div class="stat__line">
+            <span>Delivered (collected)</span>
+            <strong>@Model.MonthDeliveredSales.ToString("N0", CultureInfo.InvariantCulture) EGP</strong>
+        </div>
+    </div>
+
+    <div class="stat">
+        <span class="eyebrow stat__label">Needs attention</span>
+        <div class="stat__line">
+            <a class="ul" asp-controller="AdminOrder" asp-action="Index" asp-route-status="Pending">Pending orders</a>
+            <span class="tag @(Model.PendingOrders > 0 ? "tag--gold" : "")">@Model.PendingOrders</span>
+        </div>
+        <div class="stat__line">
+            <a class="ul" asp-controller="AdminReview" asp-action="Index">Reviews waiting for approval</a>
+            <span class="tag @(Model.PendingReviews > 0 ? "tag--gold" : "")">@Model.PendingReviews</span>
+        </div>
+    </div>
+</div>
+
+<!-- SALES CURVE -->
+<div class="chart-card">
+    <div class="chart-head">
+        <div>
+            <span class="eyebrow">Last 30 days</span>
+            <h2 class="h3">Sales per day</h2>
+        </div>
+        <div class="chart-meta">
+            <strong>@trendTotal.ToString("N0", CultureInfo.InvariantCulture) EGP</strong>
+            from @trendOrders order@(trendOrders == 1 ? "" : "s")
+            @if (bestDay != null && bestDay.Sales > 0)
+            {
+                <span> · best day @bestDay.Date.ToString("MMM d", CultureInfo.InvariantCulture) (@bestDay.Sales.ToString("N0", CultureInfo.InvariantCulture) EGP)</span>
+            }
+        </div>
+    </div>
+
+    @if (trend.Count == 0)
+    {
+        <p class="admin-empty">No sales data yet.</p>
+    }
+    else
+    {
+        <div class="chart-scroll">
+            <svg class="chart" viewBox="0 0 900 300" role="img" aria-label="Line chart of sales per day for the last 30 days">
+                <defs>
+                    <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" class="chart__stop-top" />
+                        <stop offset="100%" class="chart__stop-bottom" />
+                    </linearGradient>
+                </defs>
+
+                @for (int g = 0; g <= 4; g++)
+                {
+                    double gridY = baseY - plotH * g / 4;
+                    <line class="chart__grid" x1="@F(padLeft)" x2="@F(W - padRight)" y1="@F(gridY)" y2="@F(gridY)" />
+                }
+
+                <path d="@areaPath" fill="url(#salesFill)" />
+                <path class="chart__line" d="@linePath" />
+
+                @for (int i = 0; i < trend.Count; i++)
+                {
+                    var day = trend[i];
+                    var pos = points[i];
+                    <g class="chart__point">
+                        @if (day.Orders > 0)
+                        {
+                            <circle class="chart__dot" cx="@F(pos.X)" cy="@F(pos.Y)" r="4" />
+                        }
+                        <circle class="chart__hit" cx="@F(pos.X)" cy="@F(pos.Y)" r="12">
+                            <title>@day.Date.ToString("ddd, MMM d", CultureInfo.InvariantCulture): @day.Sales.ToString("N0", CultureInfo.InvariantCulture) EGP · @day.Orders order@(day.Orders == 1 ? "" : "s")</title>
+                        </circle>
+                    </g>
+                }
+
+                @Html.Raw(labelsSvg.ToString())
+            </svg>
+        </div>
+        @if (trendTotal == 0)
+        {
+            <p class="admin-empty">No sales in the last 30 days yet. The curve fills in as orders arrive.</p>
+        }
+    }
+</div>
+
+<!-- LOW STOCK + TOP PRODUCTS -->
+<div class="admin-cols">
+
+    <div>
+        <div class="sec-head">
+            <h2 class="h3">Low stock <span class="muted small">(3 or fewer left)</span></h2>
+        </div>
+
+        @if (Model.LowStock == null || Model.LowStock.Count == 0)
+        {
+            <p class="admin-empty">Everything is well stocked.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="ltable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Option</th>
+                            <th scope="col" class="num">Left</th>
+                            <th scope="col"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.LowStock)
+                        {
+                            <tr>
+                                <td>@item.ProductName</td>
+                                <td>@item.Option</td>
+                                <td class="num">
+                                    @if (item.Stock == 0)
+                                    {
+                                        <span class="text-soldout">0 (sold out)</span>
+                                    }
+                                    else
+                                    {
+                                        @item.Stock
+                                    }
+                                </td>
+                                <td class="num">
+                                    <a class="ul ul--gold" asp-controller="AdminProductVariant" asp-action="Index" asp-route-productId="@item.ProductId">Fix</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div>
+        <div class="sec-head">
+            <h2 class="h3">Top products</h2>
+        </div>
+
+        @if (Model.TopProducts == null || Model.TopProducts.Count == 0)
+        {
+            <p class="admin-empty">No sales yet.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="ltable">
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="num">Sold</th>
+                            <th scope="col" class="num">Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.TopProducts)
+                        {
+                            <tr>
+                                <td>@item.ProductName</td>
+                                <td class="num">@item.QuantitySold</td>
+                                <td class="num">@item.Revenue.ToString("N0", CultureInfo.InvariantCulture) EGP</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- RECENT ORDERS -->
+<div class="sec-head">
+    <h2 class="h3">Recent orders</h2>
+    <a class="sec-head__link ul" asp-controller="AdminOrder" asp-action="Index">All orders</a>
+</div>
+
+@if (Model.RecentOrders == null || Model.RecentOrders.Count == 0)
+{
+    <p class="admin-empty">No orders yet.</p>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="ltable">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col" class="num">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model.RecentOrders)
+                {
+                    <tr>
+                        <td>@order.Id</td>
+                        <td>@order.OrderDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                        <td>@order.ReceiverName</td>
+                        <td class="num">@order.Total.ToString("#,##0.##", CultureInfo.InvariantCulture) EGP</td>
+                        <td><span class="tag tag--status @(order.Status.ToString() == "Cancelled" ? "" : "tag--gold")">@order.Status</span></td>
+                        <td class="num">
+                            <a class="ul ul--gold" asp-controller="AdminOrder" asp-action="Details" asp-route-id="@order.Id">Open</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

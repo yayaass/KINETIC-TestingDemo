@@ -1,0 +1,35 @@
+﻿@model List<Product>
+@{
+    ViewData["Title"] = "My Wishlist";
+    var products = Model ?? new List<Product>();
+}
+
+<section class="wrap page-head">
+    <span class="eyebrow eyebrow--gold">Saved</span>
+    <h1>My Wishlist</h1>
+    @if (products.Count > 0)
+    {
+        <p class="muted">@products.Count piece@(products.Count == 1 ? "" : "s") kept aside. Tap the heart again to remove one.</p>
+    }
+</section>
+
+<section class="wrap">
+    @if (products.Count == 0)
+    {
+        <div class="empty" data-reveal>
+            <svg class="empty__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z" /></svg>
+            <h2>Your wishlist is empty</h2>
+            <p>Your wishlist is empty. Tap the heart on a product to save it here.</p>
+            <a class="button button--primary" asp-controller="Shop" asp-action="Index">Shop All</a>
+        </div>
+    }
+    else
+    {
+        <div class="pgrid" data-reveal-group>
+            @foreach (var product in products)
+            {
+                <partial name="_ProductCard" model="product" />
+            }
+        </div>
+    }
+</section>

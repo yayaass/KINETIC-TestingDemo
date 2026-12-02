@@ -1,0 +1,288 @@
+﻿@using System.Globalization
+@model CartViewModel
+
+@{
+    ViewData["Title"] = "Your cart";
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+    var items = Model.Items ?? new List<CartItem>();
+}
+
+@functions {
+    string Egp(decimal value) =>
+        value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    string OptionLabel(ProductVariant? v)
+    {
+        if (v == null) return string.Empty;
+
+        var parts = new[] { v.Size, v.Color }
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p!.Trim());
+
+        return string.Join(" / ", parts);
+    }
+}
+
+<section class="wrap page-head">
+    <span class="eyebrow eyebrow--gold">Bag</span>
+    <h1>Your cart</h1>
+
+    @if (items.Count > 0)
+    {
+        <p class="muted">
+            @Model.TotalQuantity item@(Model.TotalQuantity == 1 ? "" : "s") waiting for you.
+        </p>
+    }
+</section>
+
+<section class="wrap">
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="notice notice--error" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v5M12 16h.01" />
+            </svg>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
+
+    @if (items.Count == 0)
+    {
+        <div class="empty" data-reveal>
+            <svg class="empty__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+                <path d="M6 8h12l1 13H5L6 8z" />
+                <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+            </svg>
+
+            <h2>Your cart is empty</h2>
+            <p>Nothing here yet. The collection is waiting, quietly.</p>
+
+            <a class="button button--primary"
+               asp-controller="Shop"
+               asp-action="Index">
+                Shop All
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="cart-layout">
+
+            <div>
+                @foreach (var item in items)
+                {
+                    var product = item.Product;
+
+                    var mainImage = product?.Images?.FirstOrDefault(i => i.IsMain)
+                        ?? product?.Images?.OrderBy(i => i.DisplayOrder).FirstOrDefault();
+
+                    var unitPrice = product?.SalePrice ?? product?.Price ?? 0m;
+                    var lineTotal = unitPrice * item.Quantity;
+                    var option = OptionLabel(item.ProductVariant);
+                    var name = product?.Name ?? "Product";
+
+                    <article class="cart-line" data-reveal>
+
+                        <a class="cart-line__media"
+                           asp-controller="Shop"
+                           asp-action="Details"
+                           asp-route-id="@item.ProductId"
+                           aria-hidden="true"
+                           tabindex="-1">
+
+                            @if (mainImage != null)
+                            {
+                                <img src="~/images/products/@mainImage.ImageUrl"
+                                     alt="@name"
+                                     width="240"
+                                     height="300"
+                                     loading="lazy"
+                                     decoding="async"
+                                     onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+                            }
+                            else
+                            {
+                                <div class="img-ph">
+                                    <span>@name</span>
+                                </div>
+                            }
+
+                        </a>
+
+                        <div class="cart-line__body">
+
+                            <h2 class="cart-line__name">
+                                <a asp-controller="Shop"
+                                   asp-action="Details"
+                                   asp-route-id="@item.ProductId">
+                                    @name
+                                </a>
+                            </h2>
+
+                            @if (!string.IsNullOrEmpty(option))
+                            {
+                                <span class="cart-line__opt">@option</span>
+                            }
+
+                            <span class="cart-line__unit">@Egp(unitPrice) each</span>
+
+                            <div class="cart-line__actions">
+
+                                <div class="cart-line__forms">
+
+                                    <form asp-action="Update"
+                                          method="post"
+                                          class="cluster"
+                                          style="gap:8px">
+
+                                        <input type="hidden"
+                                               name="cartItemId"
+                                               value="@item.Id" />
+
+                                        <label class="visually-hidden"
+                                               for="qty-@item.Id">
+                                            Quantity for @name
+                                        </label>
+
+                                        <div class="stepper stepper--sm">
+
+                                            <button type="button"
+                                                    data-step="-1"
+                                                    aria-label="Decrease quantity">
+                                                &minus;
+                                            </button>
+
+                                            <input type="number"
+                                                   id="qty-@item.Id"
+                                                   name="quantity"
+                                                   value="@item.Quantity"
+                                                   min="0"
+                                                   inputmode="numeric" />
+
+                                            <button type="button"
+                                                    data-step="1"
+                                                    aria-label="Increase quantity">
+                                                +
+                                            </button>
+
+                                        </div>
+
+                                        <button type="submit"
+                                                class="button button--outline button--sm">
+                                            Update
+                                        </button>
+
+                                    </form>
+
+                                    <form asp-action="Remove" method="post">
+
+                                        <input type="hidden"
+                                               name="cartItemId"
+                                               value="@item.Id" />
+
+                                        <button type="submit"
+                                                class="button button--ghost button--sm"
+                                                aria-label="Remove @name from cart">
+                                            Remove
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                                <span class="cart-line__total">
+                                    <span class="visually-hidden">Line total </span>
+                                    @Egp(lineTotal)
+                                </span>
+
+                            </div>
+                        </div>
+                    </article>
+                }
+
+                @* Recommended products *@
+                @if (Model.Recommended != null && Model.Recommended.Count > 0)
+                {
+                    <section class="cart-suggest" aria-labelledby="sugTitle">
+
+                        <div class="cart-suggest__head">
+
+                            <h2 class="cart-suggest__title" id="sugTitle">
+                                You may also like
+                            </h2>
+
+                            <div class="cart-suggest__arrows">
+
+                                <button type="button"
+                                        data-suggest-prev
+                                        aria-label="Previous products">
+                                    &larr;
+                                </button>
+
+                                <button type="button"
+                                        data-suggest-next
+                                        aria-label="Next products">
+                                    &rarr;
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <div class="cart-suggest__grid" data-suggest-rail>
+
+                            @foreach (var suggested in Model.Recommended)
+                            {
+                                <partial name="_CartSuggestion" model="suggested" />
+                            }
+
+                        </div>
+
+                    </section>
+                }
+
+            </div>
+
+            <aside class="summary"
+                   aria-labelledby="summaryTitle"
+                   data-reveal>
+
+                <h2 id="summaryTitle">Summary</h2>
+
+                <div class="summary__row summary__row--total">
+                    <span>Subtotal (@Model.TotalQuantity items)</span>
+                    <span>@Egp(Model.Subtotal)</span>
+                </div>
+
+                <p class="summary__note">
+                    Shipping and discounts are calculated at checkout.
+                </p>
+
+                <a class="button button--primary button--block"
+                   asp-controller="Checkout"
+                   asp-action="Index">
+                    Checkout
+                </a>
+
+                <a class="button button--ghost button--block"
+                   asp-controller="Shop"
+                   asp-action="Index">
+                    Continue shopping
+                </a>
+
+                <p class="cod-note" style="margin-top:var(--s2)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                        <rect x="3" y="6" width="18" height="12" rx="1" />
+                        <circle cx="12" cy="12" r="2.5" />
+                    </svg>
+                    Pay in cash when it arrives.
+                </p>
+
+            </aside>
+
+        </div>
+    }
+
+</section>

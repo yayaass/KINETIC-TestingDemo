@@ -1,0 +1,51 @@
+﻿@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+}
+
+<section class="auth">
+    <div class="auth__panel">
+        <div class="auth__form" data-reveal>
+            <span class="eyebrow eyebrow--gold">Welcome back</span>
+            <h1>Login</h1>
+            <p class="lead">Your orders, your wishlist, your details — in one quiet place.</p>
+
+            <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+            <form asp-action="Login" method="post" novalidate="novalidate">
+                <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                <div class="field">
+                    <label class="field__label" asp-for="Email">Email</label>
+                    <input class="input" asp-for="Email" type="email" autocomplete="email" inputmode="email" />
+                    <span class="field__error" asp-validation-for="Email"></span>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" asp-for="Password">Password</label>
+                    <input class="input" asp-for="Password" type="password" autocomplete="current-password" />
+                    <span class="field__error" asp-validation-for="Password"></span>
+                </div>
+
+                <div class="field">
+                    <label class="check" asp-for="RememberMe">
+                        <input asp-for="RememberMe" />
+                        <span>Keep me signed in</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="button button--primary button--block">Login</button>
+            </form>
+
+            <p class="auth__switch">New here? <a class="ul ul--gold" asp-action="Register">Create an account</a></p>
+        </div>
+    </div>
+
+    <div class="auth__media" aria-hidden="true">
+        <img src="~/images/site/auth-bg.jpg" alt="" width="900" height="1125" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+        <div class="auth__quote">
+            <p>&ldquo;The best pieces are the ones you forget you are wearing.&rdquo;</p>
+        </div>
+    </div>
+</section>

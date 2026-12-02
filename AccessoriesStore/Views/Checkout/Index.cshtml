@@ -1,0 +1,453 @@
+﻿@using System.Globalization
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Checkout";
+    var items = Model.Items ?? new List<CartItem>();
+    var zones = Model.ShippingZones ?? new List<ShippingZone>();
+    bool cardEnabled = Brand.CardPaymentEnabled;
+    bool cardSelected = cardEnabled && Model.PaymentMethod == PaymentMethod.OnlinePayment;
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    string OptionLabel(ProductVariant? v)
+    {
+        if (v == null) return string.Empty;
+        var parts = new[] { v.Size, v.Color }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+        return string.Join(" / ", parts);
+    }
+}
+
+<section class="wrap page-head">
+    <span class="eyebrow eyebrow--gold">Almost there</span>
+    <h1>Checkout</h1>
+    <p class="muted">@(cardEnabled ? "Pay by card, or in cash when your order arrives." : "Cash on delivery. No card needed.")</p>
+</section>
+
+<section class="wrap">
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+    <div class="checkout">
+        <form class="checkout-form" asp-action="Index" method="post" novalidate="novalidate" autocomplete="on">
+            <div class="checkout__step">
+                <h2><span class="n">01</span> Contact</h2>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label class="field__label" asp-for="ReceiverName">Full name</label>
+                        <input class="input" asp-for="ReceiverName" type="text" autocomplete="name" placeholder="Who receives the parcel" />
+                        <span class="field__error" asp-validation-for="ReceiverName"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="Phone">Phone</label>
+                        <input class="input" asp-for="Phone" type="text" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" />
+                        <span class="field__error" asp-validation-for="Phone"></span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Email">Email <span class="opt">(optional)</span></label>
+                    <input class="input" asp-for="Email" type="text" inputmode="email" autocomplete="email" placeholder="For your order confirmation" />
+                    <span class="field__hint">We will email your order confirmation here.</span>
+                    <span class="field__error" asp-validation-for="Email"></span>
+                </div>
+            </div>
+
+            <div class="checkout__step">
+                <h2><span class="n">02</span> Delivery</h2>
+                <div class="field">
+                    <label class="field__label" asp-for="Governorate">Governorate</label>
+                    <select class="select" asp-for="Governorate" id="Governorate">
+                        <option value="">Choose a governorate...</option>
+                        @foreach (var zone in zones)
+                        {
+                            <option value="@zone.Governorate" data-fee="@zone.Fee.ToString(CultureInfo.InvariantCulture)">@zone.Governorate (@zone.Fee EGP, @zone.EstimatedDeliveryDays days)</option>
+                        }
+                    </select>
+                    <span class="field__error" asp-validation-for="Governorate"></span>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label class="field__label" asp-for="City">City / area</label>
+                        <input class="input" asp-for="City" type="text" autocomplete="address-level2" />
+                        <span class="field__error" asp-validation-for="City"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="AddressLine">Address</label>
+                        <input class="input" asp-for="AddressLine" type="text" autocomplete="street-address" placeholder="Street, building, floor, apartment" />
+                        <span class="field__error" asp-validation-for="AddressLine"></span>
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="field__label" asp-for="Notes">Notes <span class="opt">(optional)</span></label>
+                    <textarea class="textarea" asp-for="Notes" rows="3" placeholder="Landmarks, preferred delivery time, gift note…"></textarea>
+                    <span class="field__error" asp-validation-for="Notes"></span>
+                </div>
+            </div>
+
+            <div class="checkout__step">
+                <h2><span class="n">03</span> Payment</h2>
+
+                <div class="pay-tabs">
+                    <input type="radio" class="pay-radio" id="payCod" name="PaymentMethod" value="CashOnDelivery" checked="@(!cardSelected)" />
+                    @if (cardEnabled)
+                    {
+                        <input type="radio" class="pay-radio" id="payCard" name="PaymentMethod" value="OnlinePayment" checked="@cardSelected" />
+                    }
+
+                    <div class="pay-tabs__list">
+                        <label class="pay-tab" for="payCod">
+                            <span class="pay-tab__title">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1" /><circle cx="12" cy="12" r="2.5" /></svg>
+                                Cash on delivery
+                            </span>
+                            <small>Pay the courier when it arrives</small>
+                        </label>
+                        @if (cardEnabled)
+                        {
+                            <label class="pay-tab" for="payCard">
+                                <span class="pay-tab__title">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>
+                                    Card
+                                </span>
+                                <small>Visa · Mastercard · Meeza</small>
+                            </label>
+                        }
+                    </div>
+
+                    <div class="pay-panel pay-panel--cod">
+                        <div class="pay-tile" role="note">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9h.01M18 15h.01" /></svg>
+                            <div>
+                                <strong>Payment: Cash on delivery</strong>
+                                <span>Pay the courier in cash when your order arrives.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (cardEnabled)
+                    {
+                        <div class="pay-panel pay-panel--card">
+                            <div class="pay-test" role="note">
+                                <strong>Test mode</strong>
+                                <span>No real money is charged. Use <code>4242 4242 4242 4242</code>, any future date and any 3 digits.</span>
+                                <button type="button" class="link-btn ul" data-fill-test-card>Fill a test card</button>
+                            </div>
+
+                            <div class="card-preview" aria-hidden="true">
+                                <div class="card-preview__top">
+                                    <span class="card-preview__brand" data-pv-brand>CARD</span>
+                                    <span class="card-preview__chip"></span>
+                                </div>
+                                <div class="card-preview__number" data-pv-number>•••• •••• •••• ••••</div>
+                                <div class="card-preview__bottom">
+                                    <div><small>Card holder</small><span data-pv-name>YOUR NAME</span></div>
+                                    <div><small>Expires</small><span data-pv-expiry>MM/YY</span></div>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label class="field__label" for="CardNumber">Card number</label>
+                                <input class="input" type="text" id="CardNumber" name="CardNumber" value="@Model.CardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" maxlength="23" />
+                                <span class="field__error" asp-validation-for="CardNumber"></span>
+                            </div>
+                            <div class="field">
+                                <label class="field__label" for="CardName">Name on card</label>
+                                <input class="input" type="text" id="CardName" name="CardName" value="@Model.CardName" autocomplete="cc-name" />
+                                <span class="field__error" asp-validation-for="CardName"></span>
+                            </div>
+                            <div class="form-grid form-grid--2">
+                                <div class="field">
+                                    <label class="field__label" for="CardExpiry">Expiry</label>
+                                    <input class="input" type="text" id="CardExpiry" name="CardExpiry" value="@Model.CardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5" />
+                                    <span class="field__error" asp-validation-for="CardExpiry"></span>
+                                </div>
+                                <div class="field">
+                                    <label class="field__label" for="CardCvv">Security code</label>
+                                    <input class="input" type="text" id="CardCvv" name="CardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="3" />
+                                    <span class="field__error" asp-validation-for="CardCvv"></span>
+                                </div>
+                            </div>
+                            <p class="muted small">Card details are checked and thrown away. They are never saved.</p>
+                        </div>
+                    }
+                </div>
+
+                <div class="field" style="margin-top:var(--s3)">
+                    <label class="field__label" asp-for="CouponCode">Coupon code <span class="opt">(optional)</span></label>
+                    <input class="input" asp-for="CouponCode" type="text" autocomplete="off" autocapitalize="characters" placeholder="Enter a code" />
+                    <span class="field__hint">The coupon is checked when you place the order.</span>
+                    <span class="field__error" asp-validation-for="CouponCode"></span>
+                </div>
+            </div>
+
+            <div class="checkout__actions">
+                <button type="submit" class="button button--primary" data-submit-button data-label-cod="Place order" data-label-card="Pay &amp; place order">@(cardSelected ? "Pay & place order" : "Place order")</button>
+                <a class="button button--ghost" asp-controller="Cart" asp-action="Index">&larr; Back to cart</a>
+            </div>
+        </form>
+
+        <aside class="summary" aria-labelledby="orderSummaryTitle">
+            <h2 id="orderSummaryTitle">Order summary</h2>
+            <ul class="summary__items">
+                @foreach (var item in items)
+                {
+                    var product = item.Product;
+                    var unit = product?.SalePrice ?? product?.Price ?? 0m;
+                    var option = OptionLabel(item.ProductVariant);
+                    <li class="summary__item">
+                        <span>
+                            <span class="summary__item-name">@(product?.Name ?? "Product")</span>
+                            <small>@(string.IsNullOrEmpty(option) ? "" : option + " · ")x @item.Quantity</small>
+                        </span>
+                        <span>@Egp(unit * item.Quantity)</span>
+                    </li>
+                }
+            </ul>
+            <div class="summary__row">
+                <span>Subtotal</span>
+                <span>@Egp(Model.Subtotal)</span>
+            </div>
+            <div class="summary__row">
+                <span>Shipping</span>
+                <span id="shippingText">choose a governorate</span>
+            </div>
+            <div class="summary__row summary__row--total">
+                <span>Total (before coupon)</span>
+                <span id="totalText">-</span>
+            </div>
+            <p class="summary__note">Final shipping, discounts and total are confirmed by the server when you place the order.</p>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // ---------- check the card in the browser first: no page reload when a field is wrong ----------
+        // This block must stay FIRST, so it can stop the form before the "double-click protection" below disables the button.
+        (function () {
+            var form = document.querySelector(".checkout-form");
+            var cardRadio = document.getElementById("payCard");
+            if (!form || !cardRadio) { return; }
+
+            var fieldIds = ["CardNumber", "CardName", "CardExpiry", "CardCvv"];
+
+            function digitsOnly(text) { return (text || "").replace(/\D/g, ""); }
+
+            function passesLuhn(digits) {
+                var sum = 0;
+                var doubleIt = false;
+                for (var i = digits.length - 1; i >= 0; i--) {
+                    var digit = parseInt(digits.charAt(i), 10);
+                    if (doubleIt) {
+                        digit = digit * 2;
+                        if (digit > 9) { digit = digit - 9; }
+                    }
+                    sum = sum + digit;
+                    doubleIt = !doubleIt;
+                }
+                return sum % 10 === 0;
+            }
+
+            function isExpiryValid(text) {
+                var parts = (text || "").trim().split("/");
+                if (parts.length !== 2) { return false; }
+                var month = parseInt(parts[0], 10);
+                var year = parseInt(parts[1], 10);
+                if (isNaN(month) || isNaN(year)) { return false; }
+                if (month < 1 || month > 12) { return false; }
+                if (year < 100) { year = year + 2000; }
+                if (year < 2000 || year > 2100) { return false; }
+                var lastDay = new Date(year, month, 0);
+                var today = new Date();
+                today.setHours(0, 0, 0, 0);
+                return lastDay >= today;
+            }
+
+            function setError(fieldId, message) {
+                var input = document.getElementById(fieldId);
+                var span = document.querySelector('[data-valmsg-for="' + fieldId + '"]');
+                if (input) { input.classList.add("input-validation-error"); }
+                if (span) {
+                    span.textContent = message;
+                    span.className = "field__error field-validation-error";
+                }
+            }
+
+            function clearError(fieldId) {
+                var input = document.getElementById(fieldId);
+                var span = document.querySelector('[data-valmsg-for="' + fieldId + '"]');
+                if (input) { input.classList.remove("input-validation-error"); }
+                if (span) {
+                    span.textContent = "";
+                    span.className = "field__error field-validation-valid";
+                }
+            }
+
+            // the red message disappears as soon as the customer edits that field
+            fieldIds.forEach(function (id) {
+                var input = document.getElementById(id);
+                if (input) { input.addEventListener("input", function () { clearError(id); }); }
+            });
+
+            form.addEventListener("submit", function (event) {
+                if (!cardRadio.checked) { return; }
+
+                fieldIds.forEach(clearError);
+
+                var firstBad = null;
+                var number = digitsOnly(document.getElementById("CardNumber").value);
+
+                if (number.length < 13 || number.length > 19 || !passesLuhn(number)) {
+                    setError("CardNumber", "Enter a valid card number.");
+                    firstBad = firstBad || "CardNumber";
+                }
+
+                if (document.getElementById("CardName").value.trim().length < 2) {
+                    setError("CardName", "Enter the name on the card.");
+                    firstBad = firstBad || "CardName";
+                }
+
+                if (!isExpiryValid(document.getElementById("CardExpiry").value)) {
+                    setError("CardExpiry", "Enter a valid expiry date (MM/YY) that is not in the past.");
+                    firstBad = firstBad || "CardExpiry";
+                }
+
+                if (digitsOnly(document.getElementById("CardCvv").value).length !== 3) {
+                    setError("CardCvv", "Enter the 3-digit security code.");
+                    firstBad = firstBad || "CardCvv";
+                }
+
+                if (firstBad) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    document.getElementById(firstBad).focus();
+                }
+            });
+        })();
+    </script>
+
+    <script>
+        // ---------- shipping and total ----------
+        (function () {
+            var subtotal = @Model.Subtotal.ToString(CultureInfo.InvariantCulture);
+            var select = document.getElementById("Governorate");
+            var shippingText = document.getElementById("shippingText");
+            var totalText = document.getElementById("totalText");
+            if (!select || !shippingText || !totalText) { return; }
+
+            function format(n) {
+                return (Math.round(n * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+            }
+
+            function updateTotals() {
+                var option = select.options[select.selectedIndex];
+                var fee = option ? parseFloat(option.getAttribute("data-fee")) : NaN;
+                if (isNaN(fee)) {
+                    shippingText.textContent = "choose a governorate";
+                    totalText.textContent = "-";
+                    return;
+                }
+                shippingText.textContent = format(fee) + " EGP";
+                totalText.textContent = format(subtotal + fee) + " EGP";
+            }
+
+            select.addEventListener("change", updateTotals);
+            updateTotals();
+        })();
+
+        // ---------- payment tabs, card preview, double-click protection ----------
+        (function () {
+            var form = document.querySelector(".checkout-form");
+            var cod = document.getElementById("payCod");
+            var card = document.getElementById("payCard");
+            var submitBtn = document.querySelector("[data-submit-button]");
+
+            function syncButton() {
+                if (!submitBtn) { return; }
+                var isCard = card && card.checked;
+                submitBtn.textContent = isCard ? submitBtn.getAttribute("data-label-card") : submitBtn.getAttribute("data-label-cod");
+            }
+
+            [cod, card].forEach(function (radio) {
+                if (radio) { radio.addEventListener("change", syncButton); }
+            });
+
+            // the button is disabled right after the click, so one order can never be placed twice
+            if (form && submitBtn) {
+                form.addEventListener("submit", function () {
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = (card && card.checked) ? "Processing payment…" : "Placing order…";
+                });
+
+                window.addEventListener("pageshow", function (e) {
+                    if (e.persisted) {
+                        submitBtn.disabled = false;
+                        syncButton();
+                    }
+                });
+            }
+
+            var number = document.getElementById("CardNumber");
+            var holder = document.getElementById("CardName");
+            var expiry = document.getElementById("CardExpiry");
+            var cvv = document.getElementById("CardCvv");
+            if (!number || !holder || !expiry || !cvv) { return; }
+
+            var pvNumber = document.querySelector("[data-pv-number]");
+            var pvName = document.querySelector("[data-pv-name]");
+            var pvExpiry = document.querySelector("[data-pv-expiry]");
+            var pvBrand = document.querySelector("[data-pv-brand]");
+            var fillBtn = document.querySelector("[data-fill-test-card]");
+
+            function digitsOnly(text) { return (text || "").replace(/\D/g, ""); }
+
+            function brandOf(digits) {
+                if (/^4/.test(digits)) { return "VISA"; }
+                if (/^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)/.test(digits)) { return "MASTERCARD"; }
+                return "CARD";
+            }
+
+            function updatePreview() {
+                var d = digitsOnly(number.value).slice(0, 16);
+                var shown = d;
+                while (shown.length < 16) { shown += "•"; }
+                pvNumber.textContent = shown.replace(/(.{4})/g, "$1 ").trim();
+                pvName.textContent = (holder.value || "YOUR NAME").toUpperCase();
+                pvExpiry.textContent = expiry.value || "MM/YY";
+                pvBrand.textContent = brandOf(digitsOnly(number.value));
+            }
+
+            number.addEventListener("input", function () {
+                var d = digitsOnly(number.value).slice(0, 19);
+                number.value = d.replace(/(.{4})/g, "$1 ").trim();
+                updatePreview();
+            });
+
+            holder.addEventListener("input", updatePreview);
+
+            expiry.addEventListener("input", function () {
+                var d = digitsOnly(expiry.value).slice(0, 4);
+                if (d.length >= 3) { d = d.slice(0, 2) + "/" + d.slice(2); }
+                expiry.value = d;
+                updatePreview();
+            });
+
+            cvv.addEventListener("input", function () {
+                cvv.value = digitsOnly(cvv.value).slice(0, 3);
+            });
+
+            if (fillBtn) {
+                fillBtn.addEventListener("click", function () {
+                    var year = String((new Date().getFullYear() + 2) % 100);
+                    if (year.length < 2) { year = "0" + year; }
+                    number.value = "4242 4242 4242 4242";
+                    holder.value = "Test Customer";
+                    expiry.value = "12/" + year;
+                    cvv.value = "123";
+                    updatePreview();
+                });
+            }
+
+            updatePreview();
+        })();
+    </script>
+}

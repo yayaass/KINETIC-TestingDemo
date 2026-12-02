@@ -1,0 +1,29 @@
+﻿@model ProductVariant
+@{
+    ViewData["Title"] = "Delete option";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Delete option</h1>
+        <p class="muted small">@ViewBag.ProductName</p>
+    </div>
+</div>
+
+<div class="panel confirm-box">
+    <p>Are you sure you want to delete this option?</p>
+    <ul class="kv">
+        <li><span>Size</span><span>@(string.IsNullOrWhiteSpace(Model.Size) ? "—" : Model.Size)</span></li>
+        <li><span>Color</span><span>@(string.IsNullOrWhiteSpace(Model.Color) ? "—" : Model.Color)</span></li>
+        <li><span>Stock</span><span>@Model.StockQuantity</span></li>
+    </ul>
+    <p class="muted small" style="margin-top:var(--s2)">If it is already inside a cart or an order it can't be deleted. Set its stock to 0 instead.</p>
+
+    <form asp-action="Delete" method="post" class="form-actions">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <input type="hidden" name="productId" value="@Model.ProductId" />
+        <button type="submit" class="button button--danger">Yes, delete</button>
+        <a class="button button--ghost" asp-action="Index" asp-route-productId="@Model.ProductId">Cancel</a>
+    </form>
+</div>

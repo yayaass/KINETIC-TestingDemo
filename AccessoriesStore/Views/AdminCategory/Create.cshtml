@@ -1,0 +1,39 @@
+﻿@model Category
+@{
+    ViewData["Title"] = "Add category";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Add category</h1>
+    </div>
+    <a class="button button--ghost" asp-action="Index">&larr; Back to categories</a>
+</div>
+
+<form class="admin-form" asp-action="Create" method="post" enctype="multipart/form-data" novalidate="novalidate">
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+    <div class="form-section">
+        <div class="field">
+            <label class="field__label" asp-for="Name">Name</label>
+            <input class="input" asp-for="Name" />
+            <span class="field__error" asp-validation-for="Name"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" asp-for="Description">Description <span class="opt">(optional)</span></label>
+            <textarea class="textarea" asp-for="Description" rows="3"></textarea>
+            <span class="field__error" asp-validation-for="Description"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" for="photo">Photo <span class="opt">(optional)</span></label>
+            <input class="input" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" />
+            <span class="field__hint">Shown as a tile on the Home page. A portrait photo (4:5) looks best. JPG, PNG or WEBP, up to 5 MB.</span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button button--primary">Save category</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </div>
+</form>

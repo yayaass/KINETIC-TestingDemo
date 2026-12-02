@@ -1,0 +1,68 @@
+﻿@using AccessoriesStore.Models
+@model OrderStatus
+@{
+    var compact = false;
+    if (ViewData["Compact"] != null)
+    {
+        compact = (bool)ViewData["Compact"];
+    }
+
+    var labels = new string[] { "Placed", "Confirmed", "Shipped", "Delivered" };
+
+    var currentIndex = 0;
+    var message = "We received your order and will confirm it soon.";
+
+    if (Model == OrderStatus.Confirmed)
+    {
+        currentIndex = 1;
+        message = "Your order is confirmed and is being prepared.";
+    }
+    else if (Model == OrderStatus.Shipped)
+    {
+        currentIndex = 2;
+        message = "Your order is on its way to you.";
+    }
+    else if (Model == OrderStatus.Delivered)
+    {
+        currentIndex = 3;
+        message = "Your order was delivered. Enjoy your pieces!";
+    }
+}
+
+@if (Model == OrderStatus.Cancelled)
+{
+    if (!compact)
+    {
+        <p class="track-cancelled">This order was cancelled. Questions? Contact us and quote the order number.</p>
+    }
+}
+else
+{
+    <ol class="track @(compact ? "track--compact" : "")" aria-label="Order progress">
+        @for (var i = 0; i < labels.Length; i++)
+        {
+            var stepClass = "";
+
+            if (Model == OrderStatus.Delivered || i < currentIndex)
+            {
+                stepClass = "is-done";
+            }
+            else if (i == currentIndex)
+            {
+                stepClass = "is-current";
+            }
+
+            <li class="track__step @stepClass" aria-current="@(i == currentIndex ? "step" : null)">
+                <span class="track__dot" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                </span>
+                <span class="track__label">@labels[i]</span>
+            </li>
+        }
+    </ol>
+
+    @if (!compact)
+    {
+        <p class="track-note">@message</p>
+    }
+}

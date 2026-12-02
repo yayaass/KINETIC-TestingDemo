@@ -1,0 +1,48 @@
+﻿@model ProductVariant
+@{
+    ViewData["Title"] = "Add option";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Add option</h1>
+        <p class="muted small">@ViewBag.ProductName</p>
+    </div>
+    <a class="button button--ghost" asp-action="Index" asp-route-productId="@Model.ProductId">&larr; Back to variants</a>
+</div>
+
+<form class="admin-form" asp-action="Create" method="post" novalidate="novalidate">
+    <input type="hidden" asp-for="ProductId" />
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-grid form-grid--2">
+            <div class="field">
+                <label class="field__label" asp-for="Size">Size <span class="opt">(optional)</span></label>
+                <input class="input" asp-for="Size" placeholder="e.g. 7, 45 cm, Small" />
+                <span class="field__hint">Leave empty if the product has no sizes.</span>
+                <span class="field__error" asp-validation-for="Size"></span>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Color">Color <span class="opt">(optional)</span></label>
+                <input class="input" asp-for="Color" placeholder="e.g. Gold, Silver" />
+                <span class="field__hint">Leave empty if the product has no colors.</span>
+                <span class="field__error" asp-validation-for="Color"></span>
+            </div>
+        </div>
+
+        <div class="field" style="max-width:240px">
+            <label class="field__label" asp-for="StockQuantity">Stock</label>
+            <input class="input" asp-for="StockQuantity" type="number" min="0" step="1" />
+            <span class="field__error" asp-validation-for="StockQuantity"></span>
+        </div>
+
+        <p class="muted small">If you leave both size and color empty, the store shows it as a single "Standard" product. Use that only when the product has no other options.</p>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button button--primary">Save option</button>
+        <a class="button button--ghost" asp-action="Index" asp-route-productId="@Model.ProductId">Cancel</a>
+    </div>
+</form>

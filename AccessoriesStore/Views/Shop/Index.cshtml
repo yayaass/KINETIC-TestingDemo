@@ -1,0 +1,112 @@
+﻿@using System.Globalization
+@model ShopViewModel
+@{
+    ViewData["Title"] = "Shop All";
+    var selectedCategory = Model.Categories?.FirstOrDefault(c => c.Id == Model.SelectedCategoryId);
+    var heading = selectedCategory?.Name ?? "Shop All";
+    var sort = Model.Sort ?? string.Empty;
+}
+
+<section class="wrap page-head">
+    <div class="shop-head">
+        <div>
+            <span class="eyebrow eyebrow--gold">The collection</span>
+            <h1>@heading</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <p class="muted">Results for &ldquo;@Model.Search&rdquo;</p>
+            }
+        </div>
+        <p class="result-count" aria-live="polite">@Model.TotalCount product(s) found</p>
+    </div>
+
+    @if (Model.Categories != null && Model.Categories.Count > 0)
+    {
+        <nav class="cat-pills" aria-label="Categories">
+            <a class="cat-pill @(Model.SelectedCategoryId == null ? "is-active" : "")" asp-action="Index" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">All</a>
+            @foreach (var category in Model.Categories)
+            {
+                <a class="cat-pill @(category.Id == Model.SelectedCategoryId ? "is-active" : "")" asp-action="Index" asp-route-categoryId="@category.Id" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">@category.Name</a>
+            }
+        </nav>
+    }
+
+    <form class="filter-bar" asp-action="Index" method="get" role="search" aria-label="Filter products">
+        <div class="filter-bar__search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <label for="search" class="visually-hidden">Search</label>
+            <input type="search" id="search" name="search" class="input" placeholder="Search bracelets, chains, rings…" value="@Model.Search" autocomplete="off"
+                   data-live-search data-suggest-url="@Url.Action("Suggest", "Shop")" />
+            <div class="live-results live-results--floating" data-live-results hidden></div>
+        </div>
+        <div>
+            <label for="categoryId" class="visually-hidden">Category</label>
+            <select id="categoryId" name="categoryId" class="select">
+                <option value="">All categories</option>
+                @if (Model.Categories != null)
+                {
+                    foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id" selected="@(category.Id == Model.SelectedCategoryId)">@category.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div>
+            <label for="sort" class="visually-hidden">Sort by</label>
+            <select id="sort" name="sort" class="select">
+                <option value="" selected="@(sort == "")">Newest</option>
+                <option value="price_asc" selected="@(sort == "price_asc")">Price: low to high</option>
+                <option value="price_desc" selected="@(sort == "price_desc")">Price: high to low</option>
+                <option value="name" selected="@(sort == "name")">Name A-Z</option>
+            </select>
+        </div>
+        <button type="submit" class="button button--outline">Apply</button>
+    </form>
+</section>
+
+<section class="wrap" aria-label="Products">
+    @if (Model.Products == null || Model.Products.Count == 0)
+    {
+        <div class="empty" data-reveal>
+            <svg class="empty__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+            <h2>Nothing here, yet</h2>
+            <p>We could not find pieces matching your search. Try a different word, or browse the whole collection.</p>
+            <a class="button button--primary" asp-action="Index">Shop All</a>
+        </div>
+    }
+    else
+    {
+        <div class="pgrid" data-reveal-group>
+            @foreach (var product in Model.Products)
+            {
+                <partial name="_ProductCard" model="product" />
+            }
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="Pagination">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a class="pager__link pager__link--arrow" asp-action="Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" rel="prev">&larr; Previous</a>
+                }
+                @for (var p = 1; p <= Model.TotalPages; p++)
+                {
+                    if (p == Model.CurrentPage)
+                    {
+                        <a class="pager__link is-current" asp-action="Index" asp-route-page="@p" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" aria-current="page">@p</a>
+                    }
+                    else
+                    {
+                        <a class="pager__link" asp-action="Index" asp-route-page="@p" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort">@p</a>
+                    }
+                }
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a class="pager__link pager__link--arrow" asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" rel="next">Next &rarr;</a>
+                }
+            </nav>
+        }
+    }
+</section>

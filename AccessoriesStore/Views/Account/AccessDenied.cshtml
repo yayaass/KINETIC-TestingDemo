@@ -1,0 +1,15 @@
+﻿@{
+    ViewData["Title"] = "Access denied";
+}
+<section class="wrap status-page">
+    <div data-reveal>
+        <div class="big" aria-hidden="true">403</div>
+        <span class="eyebrow eyebrow--gold">Restricted</span>
+        <h1>Access denied</h1>
+        <p>Access denied. You don't have permission to open this page.</p>
+        <div class="cluster" style="justify-content:center;margin-top:var(--s4)">
+            <a class="button button--primary" asp-controller="Home" asp-action="Index">Back to home</a>
+            <a class="button button--ghost" asp-controller="Shop" asp-action="Index">Shop All</a>
+        </div>
+    </div>
+</section>

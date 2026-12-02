@@ -1,0 +1,22 @@
+﻿@model Product
+@{
+    ViewData["Title"] = "Delete product";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Delete product</h1>
+    </div>
+</div>
+
+<div class="panel confirm-box">
+    <p>Are you sure you want to delete <strong class="gold">@Model.Name</strong>?</p>
+    <p class="muted small">This cannot be undone. If the product is already inside an order, a cart, a wishlist or a review, it can't be deleted. In that case, edit it and untick <em>Active</em> to hide it instead.</p>
+
+    <form asp-action="Delete" method="post" class="form-actions">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="button button--danger">Yes, delete</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </form>
+</div>

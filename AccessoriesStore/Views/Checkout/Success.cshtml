@@ -1,0 +1,177 @@
+﻿@using System.Globalization
+@model Order
+
+@{
+    ViewData["Title"] = "Order placed";
+    var items = Model.OrderItems ?? new List<OrderItem>();
+    var paid = Model.PaymentStatus == PaymentStatus.Paid;
+
+    var paymentLabel = paid
+        ? "Paid by card" + (string.IsNullOrEmpty(Model.CardLast4) ? "" : " •••• " + Model.CardLast4) + " (test)"
+        : "Cash on delivery";
+}
+
+@functions {
+    string Egp(decimal value) =>
+        value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    string OptionLabel(OrderItem item)
+    {
+        var parts = new[] { item.Size, item.Color }
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p!.Trim());
+
+        return string.Join(" / ", parts);
+    }
+}
+
+<section class="wrap wrap--medium page-head center">
+    <div class="success-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1">
+            <circle cx="32" cy="32" r="30" />
+            <path d="M20 33l8 8 16-18" />
+        </svg>
+    </div>
+
+    <span class="eyebrow eyebrow--gold">Order #@Model.Id</span>
+
+    <h1>Thank you! Your order is placed.</h1>
+
+    <p class="lead">
+        @(paid
+            ? "We will call you to confirm, then your pieces are on their way. Your payment is complete, so there is nothing to pay at the door."
+            : "We will call you to confirm, then your pieces are on their way. Pay in cash when they arrive.")
+    </p>
+
+    <p class="cluster" style="justify-content:center;margin-top:var(--s2)">
+        <span class="tag tag--status tag--gold">@Model.Status</span>
+        <span class="tag">Payment: @paymentLabel</span>
+
+        @if (paid && !string.IsNullOrEmpty(Model.PaymentReference))
+        {
+            <span class="tag">Ref @Model.PaymentReference</span>
+        }
+
+        <span class="tag">@Model.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+    </p>
+</section>
+
+<section class="wrap wrap--medium section--tight">
+    <div class="order-grid">
+        <div class="panel" data-reveal>
+            <h2 class="h3" style="margin-bottom:var(--s2)">Delivery details</h2>
+
+            <ul class="kv">
+                <li><span>Name</span><span>@Model.ReceiverName</span></li>
+                <li><span>Phone</span><span>@Model.Phone</span></li>
+                <li><span>Address</span><span>@Model.AddressLine</span></li>
+                <li><span>City</span><span>@Model.City</span></li>
+                <li><span>Governorate</span><span>@Model.Governorate</span></li>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <li><span>Email</span><span>@Model.Email</span></li>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <li><span>Notes</span><span>@Model.Notes</span></li>
+                }
+            </ul>
+        </div>
+
+        <div class="panel" data-reveal style="--reveal-delay:80ms">
+            <h2 class="h3" style="margin-bottom:var(--s2)">What happens next</h2>
+
+            <ol class="stack muted small" style="padding-inline-start:18px;margin:0">
+                <li>We confirm your order by phone.</li>
+                <li>Your pieces are packed by hand.</li>
+                <li>
+                    @(paid
+                        ? "The courier delivers to your door. Nothing to pay."
+                        : "The courier delivers to your door. You pay in cash.")
+                </li>
+                <li>We email you when your order is confirmed, shipped and delivered.</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="table-scroll" style="margin-top:var(--s4)" data-reveal>
+        <table class="ltable">
+            <caption class="visually-hidden">Items in order #@Model.Id</caption>
+
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col" class="num">Qty</th>
+                    <th scope="col" class="num">Unit price</th>
+                    <th scope="col" class="num">Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in items)
+                {
+                    var option = OptionLabel(item);
+
+                    <tr>
+                        <td>
+                            @item.ProductName
+
+                            @if (!string.IsNullOrEmpty(option))
+                            {
+                                <span class="option">@option</span>
+                            }
+                        </td>
+
+                        <td class="num">@item.Quantity</td>
+                        <td class="num">@Egp(item.UnitPrice)</td>
+                        <td class="num">@Egp(item.UnitPrice * item.Quantity)</td>
+                    </tr>
+                }
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <td colspan="3">Subtotal</td>
+                    <td class="num">@Egp(Model.Subtotal)</td>
+                </tr>
+
+                <tr>
+                    <td colspan="3">Shipping</td>
+                    <td class="num">@Egp(Model.ShippingFee)</td>
+                </tr>
+
+                @if (Model.DiscountAmount > 0)
+                {
+                    <tr>
+                        <td colspan="3">Discount</td>
+                        <td class="num gold">&minus; @Egp(Model.DiscountAmount)</td>
+                    </tr>
+                }
+
+                <tr>
+                    <td colspan="3">@(paid ? "Total paid" : "Total to pay on delivery")</td>
+                    <td class="num">@Egp(Model.Total)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="cluster" style="justify-content:center;margin-top:var(--s5)">
+        <a class="button button--primary"
+           asp-controller="Shop"
+           asp-action="Index">
+            Continue shopping
+        </a>
+
+        @if (User?.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
+        {
+            <a class="button button--ghost"
+               asp-controller="Orders"
+               asp-action="Index">
+                My Orders
+            </a>
+        }
+    </div>
+</section>

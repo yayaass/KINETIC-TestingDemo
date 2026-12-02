@@ -1,0 +1,46 @@
+﻿@model ProductVariant
+@{
+    ViewData["Title"] = "Edit option";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Edit option</h1>
+        <p class="muted small">@ViewBag.ProductName</p>
+    </div>
+    <a class="button button--ghost" asp-action="Index" asp-route-productId="@Model.ProductId">&larr; Back to variants</a>
+</div>
+
+<form class="admin-form" asp-action="Edit" method="post" novalidate="novalidate">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ProductId" />
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+    <div class="form-section">
+        <div class="form-grid form-grid--2">
+            <div class="field">
+                <label class="field__label" asp-for="Size">Size <span class="opt">(optional)</span></label>
+                <input class="input" asp-for="Size" />
+                <span class="field__error" asp-validation-for="Size"></span>
+            </div>
+            <div class="field">
+                <label class="field__label" asp-for="Color">Color <span class="opt">(optional)</span></label>
+                <input class="input" asp-for="Color" />
+                <span class="field__error" asp-validation-for="Color"></span>
+            </div>
+        </div>
+
+        <div class="field" style="max-width:240px">
+            <label class="field__label" asp-for="StockQuantity">Stock</label>
+            <input class="input" asp-for="StockQuantity" type="number" min="0" step="1" />
+            <span class="field__hint">Set 0 to mark this option as sold out.</span>
+            <span class="field__error" asp-validation-for="StockQuantity"></span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button button--primary">Update option</button>
+        <a class="button button--ghost" asp-action="Index" asp-route-productId="@Model.ProductId">Cancel</a>
+    </div>
+</form>

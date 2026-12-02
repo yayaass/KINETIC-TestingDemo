@@ -1,0 +1,37 @@
+﻿@using System.Globalization
+@model Product
+@{
+    var mainImage = Model.Images?.FirstOrDefault(i => i.IsMain) ?? Model.Images?.OrderBy(i => i.DisplayOrder).FirstOrDefault();
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+}
+<a class="csug" asp-controller="Shop" asp-action="Details" asp-route-id="@Model.Id">
+    <span class="csug__media">
+        @if (mainImage != null)
+        {
+            <img src="~/images/products/@mainImage.ImageUrl"
+                 alt="@Model.Name"
+                 width="400" height="500"
+                 loading="lazy" decoding="async"
+                 onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+        }
+        else
+        {
+            <span class="img-ph" aria-hidden="true"><span>@Model.Name</span></span>
+        }
+    </span>
+    <span class="csug__name">@Model.Name</span>
+    <span class="csug__price">
+        @if (Model.SalePrice.HasValue)
+        {
+            <span class="price--old"><span class="visually-hidden">Was </span>@Egp(Model.Price)</span>
+            <span class="price--sale"><span class="visually-hidden">Now </span>@Egp(Model.SalePrice.Value)</span>
+        }
+        else
+        {
+            <span>@Egp(Model.Price)</span>
+        }
+    </span>
+</a>

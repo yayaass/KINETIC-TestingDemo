@@ -1,0 +1,59 @@
+﻿@model Category
+@{
+    ViewData["Title"] = "Edit category";
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Edit category</h1>
+        <p class="muted small">@Model.Name</p>
+    </div>
+    <a class="button button--ghost" asp-action="Index">&larr; Back to categories</a>
+</div>
+
+<form class="admin-form" asp-action="Edit" method="post" enctype="multipart/form-data" novalidate="novalidate">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ImageUrl" />
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+    <div class="form-section">
+        <div class="field">
+            <label class="field__label" asp-for="Name">Name</label>
+            <input class="input" asp-for="Name" />
+            <span class="field__error" asp-validation-for="Name"></span>
+        </div>
+        <div class="field">
+            <label class="field__label" asp-for="Description">Description <span class="opt">(optional)</span></label>
+            <textarea class="textarea" asp-for="Description" rows="3"></textarea>
+            <span class="field__error" asp-validation-for="Description"></span>
+        </div>
+
+        <div class="field">
+            <span class="field__label">Current photo</span>
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+            {
+                <div class="thumb-sm" style="width:108px;height:135px">
+                    <img src="~/images/categories/@Model.ImageUrl" alt="@Model.Name" width="108" height="135"
+                         onerror="this.onerror=null;this.src='@placeholder';" />
+                </div>
+            }
+            else
+            {
+                <p class="muted small">No photo yet.</p>
+            }
+        </div>
+
+        <div class="field">
+            <label class="field__label" for="photo">Replace photo <span class="opt">(optional)</span></label>
+            <input class="input" type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" />
+            <span class="field__hint">Leave empty to keep the current photo.</span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="button button--primary">Update category</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </div>
+</form>

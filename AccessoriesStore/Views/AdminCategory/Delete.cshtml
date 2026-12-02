@@ -1,0 +1,22 @@
+﻿@model Category
+@{
+    ViewData["Title"] = "Delete category";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Delete category</h1>
+    </div>
+</div>
+
+<div class="panel confirm-box">
+    <p>Are you sure you want to delete <strong class="gold">@Model.Name</strong>?</p>
+    <p class="muted small">This cannot be undone. A category that still has products can't be deleted. Move or delete those products first.</p>
+
+    <form asp-action="Delete" method="post" class="form-actions">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="button button--danger">Yes, delete</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </form>
+</div>

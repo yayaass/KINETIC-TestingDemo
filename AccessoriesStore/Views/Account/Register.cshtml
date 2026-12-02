@@ -1,0 +1,56 @@
+﻿@model RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+}
+
+<section class="auth">
+    <div class="auth__media" aria-hidden="true">
+        <img src="~/images/site/auth-bg.jpg" alt="" width="900" height="1125" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+        <div class="auth__quote">
+            <p>&ldquo;Worn quietly. Noticed always.&rdquo;</p>
+        </div>
+    </div>
+
+    <div class="auth__panel">
+        <div class="auth__form" data-reveal>
+            <span class="eyebrow eyebrow--gold">Join us</span>
+            <h1>Register</h1>
+            <p class="lead">Save your wishlist, track your orders and check out faster next time.</p>
+
+            <div asp-validation-summary="ModelOnly" role="alert"></div>
+
+            <form asp-action="Register" method="post" novalidate="novalidate">
+                <div class="field">
+                    <label class="field__label" asp-for="FullName">Full name</label>
+                    <input class="input" asp-for="FullName" type="text" autocomplete="name" />
+                    <span class="field__error" asp-validation-for="FullName"></span>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" asp-for="Email">Email</label>
+                    <input class="input" asp-for="Email" type="email" autocomplete="email" inputmode="email" />
+                    <span class="field__error" asp-validation-for="Email"></span>
+                </div>
+
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label class="field__label" asp-for="Password">Password</label>
+                        <input class="input" asp-for="Password" type="password" autocomplete="new-password" />
+                        <span class="field__error" asp-validation-for="Password"></span>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" asp-for="ConfirmPassword">Confirm password</label>
+                        <input class="input" asp-for="ConfirmPassword" type="password" autocomplete="new-password" />
+                        <span class="field__error" asp-validation-for="ConfirmPassword"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="button button--primary button--block">Register</button>
+                <p class="muted small" style="margin-top:12px">By registering you agree to our <a class="ul" asp-controller="Home" asp-action="Privacy">privacy policy</a>.</p>
+            </form>
+
+            <p class="auth__switch">Already have an account? <a class="ul ul--gold" asp-action="Login">Login</a></p>
+        </div>
+    </div>
+</section>

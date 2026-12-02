@@ -1,0 +1,104 @@
+﻿@using System.Globalization
+@model Product
+@{
+    var orderedImages = (Model.Images ?? new List<ProductImage>()).OrderBy(i => i.DisplayOrder).ToList();
+    var mainImage = Model.Images?.FirstOrDefault(i => i.IsMain) ?? orderedImages.FirstOrDefault();
+    var hoverImage = mainImage == null ? null : orderedImages.FirstOrDefault(i => i.Id != mainImage.Id);
+    var soldOut = Model.Variants?.Sum(v => v.StockQuantity) == 0;
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+    var cardClasses = "pcard" + (hoverImage != null ? " pcard--has-hover" : "") + (soldOut ? " is-soldout" : "");
+    var isNew = Model.CreatedAt >= DateTime.Now.AddDays(-30);
+
+    var totalStock = 0;
+
+    if (Model.Variants != null)
+    {
+        totalStock = Model.Variants.Sum(v => v.StockQuantity);
+    }
+
+    var lowStock = !soldOut && totalStock > 0 && totalStock <= 3;
+
+    var salePercent = 0;
+
+    if (Model.SalePrice.HasValue && Model.Price > 0 && Model.SalePrice.Value < Model.Price)
+    {
+        salePercent = (int)Math.Round((Model.Price - Model.SalePrice.Value) / Model.Price * 100, MidpointRounding.AwayFromZero);
+    }
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+}
+<article class="@cardClasses" data-reveal>
+    <div class="pcard__wish">@await Component.InvokeAsync("WishlistHeart", new { productId = Model.Id })</div>
+
+    <a class="pcard__link" asp-controller="Shop" asp-action="Details" asp-route-id="@Model.Id" aria-label="@Model.Name">
+        <div class="pcard__media">
+            @if (mainImage != null)
+            {
+                <img class="pcard__img pcard__img--main"
+                     src="~/images/products/@mainImage.ImageUrl"
+                     alt="@Model.Name — @(Model.Category?.Name ?? "accessory")"
+                     width="800" height="1000"
+                     loading="lazy" decoding="async"
+                     onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+                @if (hoverImage != null)
+                {
+                    <img class="pcard__img pcard__img--hover"
+                         src="~/images/products/@hoverImage.ImageUrl"
+                         alt=""
+                         aria-hidden="true"
+                         width="800" height="1000"
+                         loading="lazy" decoding="async"
+                         onerror="this.onerror=null;this.remove()" />
+                }
+            }
+            else
+            {
+                <div class="img-ph" aria-hidden="true"><span>@Model.Name</span></div>
+            }
+
+            <div class="pcard__badges" aria-hidden="@(soldOut || Model.SalePrice.HasValue || isNew ? "false" : "true")">
+                @if (soldOut)
+                {
+                    <span class="tag tag--soldout">Sold out</span>
+                }
+                else if (Model.SalePrice.HasValue)
+                {
+                    if (salePercent > 0)
+                    {
+                        <span class="tag tag--gold">@("-" + salePercent + "%")</span>
+                    }
+                    else
+                    {
+                        <span class="tag tag--gold">Sale</span>
+                    }
+                }
+                else if (isNew)
+                {
+                    <span class="tag">New</span>
+                }
+            </div>
+
+            @if (lowStock)
+            {
+                <span class="pcard__lowstock">Only @totalStock left</span>
+            }
+        </div>
+
+        <div class="pcard__body">
+            <span class="pcard__cat">@(Model.Category?.Name ?? "Accessory")</span>
+            <h3 class="pcard__name">@Model.Name</h3>
+            <p class="pcard__price">
+                @if (Model.SalePrice.HasValue)
+                {
+                    <span class="price--old"><span class="visually-hidden">Was </span>@Egp(Model.Price)</span>
+                    <span class="price--sale"><span class="visually-hidden">Now </span>@Egp(Model.SalePrice.Value)</span>
+                }
+                else
+                {
+                    <span>@Egp(Model.Price)</span>
+                }
+            </p>
+        </div>
+    </a>
+</article>

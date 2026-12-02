@@ -1,0 +1,132 @@
+﻿@using System.Globalization
+@using AccessoriesStore.Models
+@model Order
+@{
+    ViewData["Title"] = $"Order #{Model.Id}";
+    var items = Model.OrderItems ?? new List<OrderItem>();
+
+    // EDIT 1: the label now knows about card payments
+    var paid = Model.PaymentStatus == PaymentStatus.Paid;
+    var paymentLabel = Model.PaymentMethod == PaymentMethod.CashOnDelivery
+        ? "Cash on delivery"
+        : "Card" + (string.IsNullOrEmpty(Model.CardLast4) ? "" : " •••• " + Model.CardLast4) + " (test)";
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    string OptionLabel(OrderItem item)
+    {
+        var parts = new[] { item.Size, item.Color }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+        return string.Join(" / ", parts);
+    }
+}
+
+<section class="wrap wrap--medium page-head">
+    <nav aria-label="Breadcrumb">
+        <ol class="breadcrumb-lux">
+            <li><a asp-controller="Orders" asp-action="Index">My Orders</a></li>
+            <li aria-current="page">Order #@Model.Id</li>
+        </ol>
+    </nav>
+    <div class="order-head">
+        <div>
+            <span class="eyebrow eyebrow--gold">Placed @Model.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</span>
+            <h1>Order #@Model.Id</h1>
+        </div>
+        <div class="cluster">
+            <span class="tag tag--status tag--gold tag--lg">@Model.Status</span>
+            <span class="tag tag--lg">Payment: @paymentLabel</span>
+        </div>
+    </div>
+</section>
+
+<section class="wrap wrap--medium" style="margin-bottom:var(--s4)">
+    <div class="panel track-panel" data-reveal>
+        <h2 class="h3" style="margin-bottom:var(--s3)">Order progress</h2>
+        @await Html.PartialAsync("_OrderTimeline", Model.Status)
+    </div>
+</section>
+
+<section class="wrap wrap--medium">
+    <div class="order-grid">
+        <div class="panel" data-reveal>
+            <h2 class="h3" style="margin-bottom:var(--s2)">Delivery details</h2>
+            <ul class="kv">
+                <li><span>Name</span><span>@Model.ReceiverName</span></li>
+                <li><span>Phone</span><span>@Model.Phone</span></li>
+                <li><span>Address</span><span>@Model.AddressLine</span></li>
+                <li><span>City</span><span>@Model.City</span></li>
+                <li><span>Governorate</span><span>@Model.Governorate</span></li>
+                @if (!string.IsNullOrWhiteSpace(Model.Email))
+                {
+                    <li><span>Email</span><span>@Model.Email</span></li>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Notes))
+                {
+                    <li><span>Notes</span><span>@Model.Notes</span></li>
+                }
+            </ul>
+        </div>
+        <div class="panel" data-reveal style="--reveal-delay:80ms">
+            <h2 class="h3" style="margin-bottom:var(--s2)">Status</h2>
+            <ul class="kv">
+                <li><span>Current</span><span>@Model.Status</span></li>
+                <li><span>Payment</span><span>@paymentLabel</span></li>
+                <li><span>Total</span><span>@Egp(Model.Total)</span></li>
+            </ul>
+            <p class="muted small" style="margin-top:var(--s2)">Questions about this order? Write to us at @Brand.Email or on WhatsApp at @Brand.WhatsApp and quote the order number.</p>
+        </div>
+    </div>
+
+    <div class="table-scroll" style="margin-top:var(--s4)" data-reveal>
+        <table class="ltable">
+            <caption class="visually-hidden">Items in order #@Model.Id</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col" class="num">Qty</th>
+                    <th scope="col" class="num">Unit price</th>
+                    <th scope="col" class="num">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    var option = OptionLabel(item);
+                    <tr>
+                        <td>
+                            @item.ProductName
+                            @if (!string.IsNullOrEmpty(option))
+                            {
+                                <span class="option">@option</span>
+                            }
+                            @if (Model.Status == OrderStatus.Delivered)
+                            {
+                                <a class="ul ul--gold small" style="display:block;margin-top:6px"
+                                   asp-controller="Shop" asp-action="Details" asp-route-id="@item.ProductId" asp-fragment="reviews">Write a review</a>
+                            }
+                        </td>
+                        <td class="num">@item.Quantity</td>
+                        <td class="num">@Egp(item.UnitPrice)</td>
+                        <td class="num">@Egp(item.UnitPrice * item.Quantity)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3">Subtotal</td><td class="num">@Egp(Model.Subtotal)</td></tr>
+                <tr><td colspan="3">Shipping</td><td class="num">@Egp(Model.ShippingFee)</td></tr>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <tr><td colspan="3">Discount</td><td class="num gold">&minus; @Egp(Model.DiscountAmount)</td></tr>
+                }
+                @* EDIT 2: a card order is already paid, so there is nothing to pay on delivery *@
+                <tr><td colspan="3">@(paid ? "Total paid" : "Total to pay on delivery")</td><td class="num">@Egp(Model.Total)</td></tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="cluster" style="margin-top:var(--s5)">
+        <a class="button button--outline" asp-controller="Orders" asp-action="Index">&larr; Back to my orders</a>
+        <a class="button button--ghost" asp-controller="Shop" asp-action="Index">Continue shopping</a>
+    </div>
+</section>

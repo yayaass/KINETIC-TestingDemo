@@ -1,0 +1,23 @@
+﻿@using System.Globalization
+@model ShippingZone
+@{
+    ViewData["Title"] = "Delete governorate";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Delete governorate</h1>
+    </div>
+</div>
+
+<div class="panel confirm-box">
+    <p>Are you sure you want to delete <strong class="gold">@Model.Governorate</strong> (fee: @Model.Fee.ToString("#,##0.##", CultureInfo.InvariantCulture) EGP)?</p>
+    <p class="muted small">Customers in this governorate will no longer be able to order. To pause delivery there for a while, edit it and untick <em>Active</em> instead of deleting it.</p>
+
+    <form asp-action="Delete" method="post" class="form-actions">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="button button--danger">Yes, delete</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </form>
+</div>

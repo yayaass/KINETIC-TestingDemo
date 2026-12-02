@@ -1,0 +1,22 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<section class="wrap status-page">
+    <div data-reveal>
+        <div class="big" aria-hidden="true">Oops</div>
+        <span class="eyebrow eyebrow--gold">Error</span>
+        <h1>Something went wrong</h1>
+        <p>An unexpected error occurred while handling your request. Nothing was charged — every order is paid on delivery. Please try again in a moment.</p>
+        <div class="cluster" style="justify-content:center;margin-top:var(--s4)">
+            <a class="button button--primary" asp-controller="Home" asp-action="Index">Back to home</a>
+            <a class="button button--ghost" asp-controller="Shop" asp-action="Index">Shop All</a>
+        </div>
+        @if (Model?.ShowRequestId == true)
+        {
+            <p class="muted small" style="margin-top:var(--s5);letter-spacing:0.04em">
+                Request ID: <code style="color:var(--muted);font-size:0.75rem">@Model.RequestId</code>
+            </p>
+        }
+    </div>
+</section>

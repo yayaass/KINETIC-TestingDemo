@@ -1,0 +1,60 @@
+﻿@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.ViewFeatures
+@model List<Order>
+@{
+    ViewData["Title"] = "My Orders";
+    var orders = Model ?? new List<Order>();
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+}
+
+<section class="wrap wrap--medium page-head">
+    <span class="eyebrow eyebrow--gold">Account</span>
+    <h1>My Orders</h1>
+    @if (orders.Count > 0)
+    {
+        <p class="muted">@orders.Count order@(orders.Count == 1 ? "" : "s") so far.</p>
+    }
+</section>
+
+<section class="wrap wrap--medium">
+    @if (orders.Count == 0)
+    {
+        <div class="empty" data-reveal>
+            <svg class="empty__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2z" /><path d="M9 9h6M9 13h6" /></svg>
+            <h2>No orders yet</h2>
+            <p>Your first piece is waiting. When you order, it will appear here with its status.</p>
+            <a class="button button--primary" asp-controller="Shop" asp-action="Index">Shop All</a>
+        </div>
+    }
+    else
+    {
+        <div class="order-list" data-reveal-group>
+            @foreach (var order in orders)
+            {
+                <a class="order-card" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id" data-reveal aria-label="Order #@order.Id, @order.Status, @Egp(order.Total)">
+                    <div>
+                        <span class="eyebrow">Order</span>
+                        <div class="order-card__id">#@order.Id</div>
+                        <div class="muted small">
+                            <time datetime="@order.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@order.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</time>
+                            · @((order.OrderItems?.Count ?? 0)) item@((order.OrderItems?.Count ?? 0) == 1 ? "" : "s")
+                        </div>
+                    </div>
+                    <div style="text-align:end;display:grid;gap:8px;justify-items:end">
+                        <span class="tag tag--status @(order.Status == OrderStatus.Cancelled ? "" : "tag--gold")">@order.Status</span>
+                        <strong style="font-weight:400;font-size:1.0625rem">@Egp(order.Total)</strong>
+                        <span class="eyebrow">View details &rarr;</span>
+                    </div>
+                    @if (order.Status != OrderStatus.Cancelled)
+                    {
+                        <div class="order-card__track">
+                            @await Html.PartialAsync("_OrderTimeline", order.Status, new ViewDataDictionary(ViewData) { { "Compact", true } })
+                        </div>
+                    }
+                </a>
+            }
+        </div>
+    }
+</section>

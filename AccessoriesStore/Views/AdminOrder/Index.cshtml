@@ -1,0 +1,82 @@
+﻿@using System.Globalization
+@model List<Order>
+@{
+    ViewData["Title"] = "Orders";
+    var selected = (OrderStatus?)ViewBag.SelectedStatus;
+    var orders = Model ?? new List<Order>();
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Orders</h1>
+        <p class="muted small">
+            @orders.Count order@(orders.Count == 1 ? "" : "s")
+            @(selected == null ? "in total" : "with status " + selected)
+        </p>
+    </div>
+</div>
+
+<nav class="cat-pills" aria-label="Filter by status">
+    <a class="cat-pill @(selected == null ? "is-active" : "")" asp-action="Index">All</a>
+    @foreach (var status in Enum.GetValues<OrderStatus>())
+    {
+        <a class="cat-pill @(selected == status ? "is-active" : "")" asp-action="Index" asp-route-status="@status">@status</a>
+    }
+</nav>
+
+<div style="margin-top:var(--s3)">
+    @if (orders.Count == 0)
+    {
+        <div class="empty">
+            <h2>No orders found</h2>
+            <p>@(selected == null ? "Orders will appear here as soon as a customer places one." : "There are no orders with this status.")</p>
+            @if (selected != null)
+            {
+                <a class="button button--primary" asp-action="Index">Show all orders</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="ltable">
+                <thead>
+                    <tr>
+                        <th scope="col">#</th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Governorate</th>
+                        <th scope="col" class="num">Items</th>
+                        <th scope="col" class="num">Total</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in orders)
+                    {
+                        <tr>
+                            <td>@order.Id</td>
+                            <td>@order.OrderDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td>
+                                @order.ReceiverName
+                                <div class="muted small">@order.Phone</div>
+                            </td>
+                            <td>@order.Governorate</td>
+                            <td class="num">@(order.OrderItems?.Sum(i => i.Quantity) ?? 0)</td>
+                            <td class="num">@Egp(order.Total)</td>
+                            <td><span class="tag tag--status @(order.Status == OrderStatus.Cancelled ? "" : "tag--gold")">@order.Status</span></td>
+                            <td class="num">
+                                <a class="button button--outline button--sm" asp-action="Details" asp-route-id="@order.Id">Open</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

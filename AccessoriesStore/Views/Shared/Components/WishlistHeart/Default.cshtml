@@ -1,0 +1,23 @@
+﻿@model WishlistHeartViewModel
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var label = Model.IsInWishlist ? "Remove from wishlist" : "Add to wishlist";
+}
+<form asp-controller="Wishlist" asp-action="Toggle" method="post" class="wish-form @(Model.IsInWishlist ? "is-active" : "")">
+    <input type="hidden" name="productId" value="@Model.ProductId" />
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button type="submit" class="wish-btn" title="@label" aria-label="@label" aria-pressed="@(Model.IsInWishlist ? "true" : "false")">
+        @if (Model.IsInWishlist)
+        {
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z" />
+            </svg>
+        }
+        else
+        {
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.4-7.5 10-7.5 10z" />
+            </svg>
+        }
+    </button>
+</form>

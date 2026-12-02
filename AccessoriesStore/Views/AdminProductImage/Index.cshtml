@@ -1,0 +1,134 @@
+﻿@model List<ProductImage>
+@{
+    var product = (Product)ViewBag.Product;
+    ViewData["Title"] = "Photos";
+    var images = (Model ?? new List<ProductImage>()).OrderBy(i => i.DisplayOrder).ToList();
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Photos</h1>
+        <p class="muted small">
+            <strong>@product.Name</strong>
+            · @images.Count photo@(images.Count == 1 ? "" : "s")
+        </p>
+    </div>
+</div>
+
+<div class="quick-links">
+    <a class="button button--ghost button--sm" asp-controller="AdminProduct" asp-action="Index">&larr; Back to products</a>
+    <a class="button button--outline button--sm" asp-controller="AdminProductVariant" asp-action="Index" asp-route-productId="@product.Id">Manage variants</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="notice notice--success" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="notice notice--error" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<!-- UPLOAD -->
+<div class="panel upload-panel">
+    <h2>Upload photos</h2>
+    <form asp-action="Upload" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="productId" value="@product.Id" />
+
+        <div class="field">
+            <label class="field__label" for="files">Photos</label>
+            <input class="input" type="file" id="files" name="files" accept="image/jpeg,image/png,image/webp" multiple />
+            <span class="field__hint">You can choose several at once. JPG, PNG or WEBP, up to 5 MB each. The first normal photo of a product becomes its main photo.</span>
+        </div>
+
+        <div class="field">
+            <div class="check">
+                <input type="checkbox" id="isLifestyle" name="isLifestyle" value="true" />
+                <label for="isLifestyle">These are worn photos (a person wearing it)</label>
+            </div>
+        </div>
+
+        <button type="submit" class="button button--primary">Upload</button>
+    </form>
+</div>
+
+<!-- LIST -->
+@if (images.Count == 0)
+{
+    <div class="empty">
+        <h2>No photos yet</h2>
+        <p>Upload at least one photo, or the store shows a grey placeholder for this product.</p>
+    </div>
+}
+else
+{
+    <div class="table-scroll">
+        <table class="ltable">
+            <thead>
+                <tr>
+                    <th scope="col">Preview</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="num">Order</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in images)
+                {
+                    <tr>
+                        <td>
+                            <div class="thumb-sm">
+                                <img src="~/images/products/@item.ImageUrl" alt="Photo of @product.Name" width="54" height="68" loading="lazy"
+                                     onerror="this.onerror=null;this.src='@placeholder';" />
+                            </div>
+                        </td>
+                        <td class="cell-file">@item.ImageUrl</td>
+                        <td>
+                            <div class="cell-tags" style="margin:0">
+                                @if (item.IsMain)
+                                {
+                                    <span class="tag tag--gold">Main</span>
+                                }
+                                @if (item.IsLifestyle)
+                                {
+                                    <span class="tag">Worn</span>
+                                }
+                                @if (!item.IsMain && !item.IsLifestyle)
+                                {
+                                    <span class="muted small">Extra</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="num">@item.DisplayOrder</td>
+                        <td>
+                            <div class="row-actions">
+                                @if (!item.IsMain)
+                                {
+                                    <form asp-action="SetMain" method="post">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <input type="hidden" name="productId" value="@product.Id" />
+                                        <button type="submit" class="button button--outline button--sm">Make main</button>
+                                    </form>
+                                }
+                                <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this photo? The file will be removed too.');">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="productId" value="@product.Id" />
+                                    <button type="submit" class="button button--danger button--sm">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

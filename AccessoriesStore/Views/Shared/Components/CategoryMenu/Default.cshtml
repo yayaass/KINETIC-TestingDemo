@@ -1,0 +1,14 @@
+﻿@model List<AccessoriesStore.Models.Category>
+
+@if (Model != null && Model.Count > 0)
+{
+    <p class="menu-label">Categories</p>
+    <ul class="mobile-menu__list mobile-menu__cats">
+        @foreach (var category in Model)
+        {
+            <li>
+                <a asp-controller="Shop" asp-action="Index" asp-route-categoryId="@category.Id">@category.Name</a>
+            </li>
+        }
+    </ul>
+}

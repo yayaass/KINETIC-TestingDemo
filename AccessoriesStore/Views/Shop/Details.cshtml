@@ -1,0 +1,430 @@
+﻿@using System.Globalization
+@model ProductDetailsViewModel
+@{
+    var product = Model.Product;
+    ViewData["Title"] = product.Name;
+
+    var images = Model.Images ?? new List<ProductImage>();
+    var lifestyle = Model.LifestyleImages ?? new List<ProductImage>();
+    var reviews = Model.Reviews ?? new List<Review>();
+    var related = Model.RelatedProducts ?? new List<Product>();
+    var variants = (product.Variants ?? new List<ProductVariant>()).ToList();
+
+    var totalStock = variants.Sum(v => v.StockQuantity);
+    var soldOut = totalStock == 0;
+    var firstAvailable = variants.FirstOrDefault(v => v.StockQuantity > 0);
+    var onlyStandard = variants.Count == 1 && string.IsNullOrWhiteSpace(variants[0].Size) && string.IsNullOrWhiteSpace(variants[0].Color);
+
+    var currentPrice = product.SalePrice ?? product.Price;
+    var roundedRating = (int)Math.Round(Model.AverageRating, MidpointRounding.AwayFromZero);
+    var placeholder = Url.Content("~/images/site/placeholder-product.jpg");
+    var categoryName = product.Category?.Name ?? "Collection";
+
+    var salePercent = 0;
+
+    if (product.SalePrice.HasValue && product.Price > 0 && product.SalePrice.Value < product.Price)
+    {
+        salePercent = (int)Math.Round((product.Price - product.SalePrice.Value) / product.Price * 100, MidpointRounding.AwayFromZero);
+    }
+}
+@functions {
+    string Egp(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    string VariantLabel(ProductVariant v)
+    {
+        var parts = new[] { v.Size, v.Color }.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim());
+        var label = string.Join(" / ", parts);
+        return string.IsNullOrEmpty(label) ? "Standard" : label;
+    }
+
+    string StockNote(ProductVariant v)
+    {
+        if (v.StockQuantity == 0) return "(Sold out)";
+        if (v.StockQuantity <= 3) return $"(only {v.StockQuantity} left)";
+        return string.Empty;
+    }
+
+    string FirstName(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName)) return "Customer";
+        var first = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return string.IsNullOrEmpty(first) ? "Customer" : first;
+    }
+}
+
+<div class="pdp-page">
+    <section class="wrap" style="padding-block-start:var(--s4)">
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb-lux">
+                <li><a asp-controller="Shop" asp-action="Index">Shop All</a></li>
+                <li><a asp-controller="Shop" asp-action="Index" asp-route-categoryId="@product.CategoryId">@categoryName</a></li>
+                <li aria-current="page">@product.Name</li>
+            </ol>
+        </nav>
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="notice notice--error" role="alert">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                <span>@TempData["Error"]</span>
+            </div>
+        }
+
+        <div class="pdp">
+            <!-- GALLERY -->
+            <div class="pdp__gallery">
+                @if (images.Count > 0)
+                {
+                    var first = images[0];
+                    <div class="gallery">
+                        <button type="button" class="gallery__main" data-lightbox aria-label="Zoom photo of @product.Name">
+                            <img id="mainPhoto"
+                                 src="~/images/products/@first.ImageUrl"
+                                 alt="@product.Name — @categoryName"
+                                 width="1000" height="1250"
+                                 decoding="async"
+                                 onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+                            <span class="tag gallery__zoom" aria-hidden="true">Zoom</span>
+                        </button>
+                        @if (images.Count > 1)
+                        {
+                            <div class="gallery__thumbs" role="group" aria-label="Product photos">
+                                @for (var i = 0; i < images.Count; i++)
+                                {
+                                    var img = images[i];
+                                    <button type="button" class="thumb @(i == 0 ? "is-active" : "")" data-thumb aria-pressed="@(i == 0 ? "true" : "false")" aria-label="Photo @(i + 1) of @images.Count@(img.IsLifestyle ? ", worn" : "")">
+                                        <img src="~/images/products/@img.ImageUrl"
+                                             alt="@product.Name@(img.IsLifestyle ? " worn by a model" : "") — photo @(i + 1)"
+                                             width="160" height="200"
+                                             loading="lazy" decoding="async"
+                                             onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+                                        @if (img.IsLifestyle)
+                                        {
+                                            <span class="thumb__tag">Worn</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="img-ph" style="aspect-ratio:4/5" role="img" aria-label="No photo available for @product.Name">
+                        <span>No photo yet<br /><small class="eyebrow">@product.Name</small></span>
+                    </div>
+                }
+            </div>
+
+            <!-- INFO -->
+            <div class="pdp__info">
+                <div class="pdp__title-row">
+                    <div>
+                        <span class="eyebrow eyebrow--gold">@categoryName</span>
+                        <h1 class="pdp__title">@product.Name</h1>
+                    </div>
+                    <div class="wish-form--inline">@await Component.InvokeAsync("WishlistHeart", new { productId = product.Id })</div>
+                </div>
+
+                @if (reviews.Count > 0)
+                {
+                    <a class="rating-line" href="#reviews" aria-label="Rated @Model.AverageRating.ToString("0.0", CultureInfo.InvariantCulture) out of 5 from @reviews.Count review(s)">
+                        <span class="stars" aria-hidden="true">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <svg class="@(s <= roundedRating ? "" : "is-empty")" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.7 1.5 6.8L12 17.5 5.9 21l1.5-6.8L2.2 9.5l6.9-.7z" /></svg>
+                            }
+                        </span>
+                        <span>@Model.AverageRating.ToString("0.0", CultureInfo.InvariantCulture) · @reviews.Count review@(reviews.Count == 1 ? "" : "s")</span>
+                    </a>
+                }
+
+                <div class="pdp__meta" style="margin-top:var(--s2)">
+                    <a asp-controller="Shop" asp-action="Index" asp-route-categoryId="@product.CategoryId">@categoryName</a>
+                    @if (!string.IsNullOrWhiteSpace(product.Material))
+                    {
+                        <span aria-hidden="true">·</span>
+                        <span>@product.Material</span>
+                    }
+                </div>
+
+                <p class="pdp__price">
+                    @if (product.SalePrice.HasValue)
+                    {
+                        <span class="price--old"><span class="visually-hidden">Was </span>@Egp(product.Price)</span>
+                        <span class="price--sale"><span class="visually-hidden">Now </span>@Egp(product.SalePrice.Value)</span>
+                        @if (salePercent > 0)
+                        {
+                            <span class="tag tag--gold pdp__percent">@("-" + salePercent + "%")</span>
+                        }
+                    }
+                </p>
+
+                @if (!string.IsNullOrWhiteSpace(product.Description))
+                {
+                    <div class="pdp__desc">@product.Description</div>
+                }
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="pdp__form">
+                        <p class="notice notice--info">You are signed in as admin. Admin accounts cannot place orders. Sign in with a customer account to test the cart.</p>
+                    </div>
+                }
+                else if (soldOut)
+                {
+                    <div class="pdp__form">
+                        <span class="tag tag--soldout tag--lg">Sold out</span>
+                        <p class="muted small" style="margin-top:var(--s2)">This piece is currently unavailable. Save it to your wishlist and we will keep it for you.</p>
+                    </div>
+                }
+                else
+                {
+                    <form id="addToCartForm" class="pdp__form" asp-controller="Cart" asp-action="Add" method="post">
+                        <input type="hidden" name="productId" value="@product.Id" />
+
+                        @if (onlyStandard)
+                        {
+                            var v = variants[0];
+                            <input type="hidden" name="variantId" value="@v.Id" />
+                            @if (v.StockQuantity <= 3)
+                            {
+                                <p class="pdp__stock">Only @v.StockQuantity left</p>
+                            }
+                        }
+                        else
+                        {
+                            <fieldset class="field" data-variant-group>
+                                <legend class="field__label">Choose an option</legend>
+                                <div class="pills">
+                                    @foreach (var v in variants)
+                                    {
+                                        var available = v.StockQuantity > 0;
+                                        var note = StockNote(v);
+                                        var inputId = $"variant-{v.Id}";
+                                        <div class="pill">
+                                            <input type="radio" id="@inputId" name="variantId" value="@v.Id" disabled="@(!available)" checked="@(firstAvailable != null && firstAvailable.Id == v.Id)" required />
+                                            <label class="pill__label" for="@inputId">
+                                                @VariantLabel(v)
+                                                @if (!string.IsNullOrEmpty(note))
+                                                {
+                                                    <small>@note</small>
+                                                }
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            </fieldset>
+                        }
+
+                        <div class="field">
+                            <label class="field__label" for="quantity">Quantity</label>
+                            <div class="stepper">
+                                <button type="button" data-step="-1" aria-label="Decrease quantity">&minus;</button>
+                                <input type="number" id="quantity" name="quantity" value="1" min="1" inputmode="numeric" aria-label="Quantity" />
+                                <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+                            </div>
+                        </div>
+
+                        <div class="pdp__buy">
+                            <button type="submit" class="button button--primary">Add to cart</button>
+                        </div>
+                        <p class="muted small" style="margin-top:12px">Cash on delivery · Ships across Egypt · Easy exchange</p>
+                    </form>
+                }
+
+                <div class="pdp__care">
+                    <details class="acc">
+                        <summary>Details &amp; materials</summary>
+                        <div class="acc__body">
+                            @if (!string.IsNullOrWhiteSpace(product.Material))
+                            {
+                                <p><strong class="gold">Material:</strong> @product.Material</p>
+                            }
+                            <p>Finished by hand in small runs. Minor variations are part of each piece's character.</p>
+                        </div>
+                    </details>
+                    <details class="acc">
+                        <summary>Delivery &amp; payment</summary>
+                        <div class="acc__body">
+                            <p>Pay in cash when your parcel arrives. Delivery fees and estimated days are shown at checkout based on your governorate.</p>
+                        </div>
+                    </details>
+                    <details class="acc">
+                        <summary>Care</summary>
+                        <div class="acc__body">
+                            <p>Keep away from perfume and water. Store in the pouch provided. Wipe gently with a soft cloth.</p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEE IT WORN -->
+    @if (lifestyle.Count > 0)
+    {
+        <section class="section" aria-labelledby="wornTitle">
+            <div class="wrap">
+                <div class="sec-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">Editorial</span>
+                        <h2 id="wornTitle">See it worn</h2>
+                    </div>
+                </div>
+                <div class="worn" data-reveal-group>
+                    @for (var i = 0; i < lifestyle.Count; i++)
+                    {
+                        var img = lifestyle[i];
+                        <figure class="worn__item" data-reveal>
+                            <img src="~/images/products/@img.ImageUrl"
+                                 alt="@product.Name worn by a model — look @(i + 1)"
+                                 width="900" height="1125"
+                                 loading="lazy" decoding="async"
+                                 data-lightbox
+                                 onerror="this.onerror=null;this.src='@placeholder';this.classList.add('is-fallback')" />
+                        </figure>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+
+    <!-- REVIEWS -->
+    <section class="section section--tight" id="reviews" aria-labelledby="reviewsTitle">
+        <div class="wrap wrap--medium">
+            <div class="sec-head" data-reveal>
+                <div>
+                    <span class="eyebrow">What people say</span>
+                    <h2 id="reviewsTitle">Reviews</h2>
+                </div>
+                @if (reviews.Count > 0)
+                {
+                    <span class="rating-line">
+                        <span class="stars" aria-hidden="true">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <svg class="@(s <= roundedRating ? "" : "is-empty")" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.7 1.5 6.8L12 17.5 5.9 21l1.5-6.8L2.2 9.5l6.9-.7z" /></svg>
+                            }
+                        </span>
+                        <span>@Model.AverageRating.ToString("0.0", CultureInfo.InvariantCulture) average</span>
+                    </span>
+                }
+            </div>
+
+            @if (TempData["ReviewSuccess"] != null)
+            {
+                <div class="notice notice--success" role="status">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>
+                    <span>@TempData["ReviewSuccess"]</span>
+                </div>
+            }
+            @if (TempData["ReviewError"] != null)
+            {
+                <div class="notice notice--error" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
+                    <span>@TempData["ReviewError"]</span>
+                </div>
+            }
+
+            @if (reviews.Count == 0)
+            {
+                <p class="muted italic display" style="font-size:1.25rem">No reviews yet.</p>
+            }
+            else
+            {
+                <div>
+                    @foreach (var review in reviews)
+                    {
+                        <article class="review">
+                            <div class="review__head">
+                                <div class="cluster" style="gap:12px">
+                                    <span class="stars" role="img" aria-label="@review.Rating out of 5 stars">
+                                        @for (var s = 1; s <= 5; s++)
+                                        {
+                                            <svg class="@(s <= review.Rating ? "" : "is-empty")" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.7 1.5 6.8L12 17.5 5.9 21l1.5-6.8L2.2 9.5l6.9-.7z" /></svg>
+                                        }
+                                    </span>
+                                    <span class="review__who">@FirstName(review.User?.FullName)</span>
+                                </div>
+                                <time class="review__date" datetime="@review.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@review.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)</time>
+                            </div>
+                            <p class="review__text">@review.Comment</p>
+                        </article>
+                    }
+                </div>
+            }
+
+            @if (Model.CanReview)
+            {
+                <form class="review-form panel" asp-controller="Reviews" asp-action="Create" method="post">
+                    <input type="hidden" name="productId" value="@product.Id" />
+                    <h3 style="margin-bottom:var(--s3)">Write a review</h3>
+                    <div class="field">
+                        <label class="field__label" for="rating">Your rating</label>
+                        <div class="star-picker" data-star-picker aria-hidden="true"></div>
+                        <select id="rating" name="rating" class="select" style="max-width:220px">
+                            <option value="5">5 — Excellent</option>
+                            <option value="4">4 — Very good</option>
+                            <option value="3">3 — Good</option>
+                            <option value="2">2 — Fair</option>
+                            <option value="1">1 — Poor</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="comment">Your words</label>
+                        <textarea id="comment" name="comment" class="textarea" maxlength="1000" rows="4" placeholder="How does it wear? How is the finish?"></textarea>
+                        <span class="field__hint">Up to 1000 characters. Reviews are published after a quick check.</span>
+                    </div>
+                    <button type="submit" class="button button--primary">Submit review</button>
+                </form>
+            }
+            else if (!string.IsNullOrWhiteSpace(Model.ReviewMessage))
+            {
+                <p class="notice notice--info" style="margin-top:var(--s4)">@Model.ReviewMessage</p>
+            }
+        </div>
+    </section>
+
+    <!-- RELATED -->
+    @if (related.Count > 0)
+    {
+        <section class="section section--tight" aria-labelledby="relatedTitle">
+            <div class="wrap">
+                <div class="sec-head" data-reveal>
+                    <div>
+                        <span class="eyebrow">Pairs well with</span>
+                        <h2 id="relatedTitle">You may also like</h2>
+                    </div>
+                    <a class="sec-head__link ul" asp-controller="Shop" asp-action="Index" asp-route-categoryId="@product.CategoryId">More @categoryName</a>
+                </div>
+                <div class="pgrid" data-reveal-group>
+                    @foreach (var item in related)
+                    {
+                        <partial name="_ProductCard" model="item" />
+                    }
+                </div>
+            </div>
+        </section>
+    }
+</div>
+
+<!-- MOBILE STICKY BUY BAR -->
+<div class="buybar" aria-label="Quick add">
+    <div class="buybar__price">
+        <span class="eyebrow">@(product.SalePrice.HasValue ? "Sale price" : "Price")</span>
+        <strong class="@(product.SalePrice.HasValue ? "gold" : "")">@Egp(currentPrice)</strong>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <span class="muted small">Admin account</span>
+    }
+    else if (soldOut)
+    {
+        <button type="button" class="button button--outline" disabled>Sold out</button>
+    }
+    else
+    {
+        <button type="submit" form="addToCartForm" class="button button--primary" data-buybar-submit>Add to cart</button>
+    }
+</div>

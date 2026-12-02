@@ -1,0 +1,302 @@
+﻿```cshtml
+@using System.Globalization
+@model AdminOrderDetailsViewModel
+
+@{
+    var order = Model.Order;
+    ViewData["Title"] = "Order #" + order.Id;
+    var items = order.OrderItems ?? new List<OrderItem>();
+    var whatsApp = WhatsAppNumber(order.Phone);
+
+    var paymentText = order.PaymentMethod == PaymentMethod.OnlinePayment
+        ? "Card" + (string.IsNullOrEmpty(order.CardLast4) ? "" : " •••• " + order.CardLast4) + " · " + order.PaymentStatus + " (test)"
+        : "Cash on delivery";
+
+    var totalLabel = order.PaymentStatus == PaymentStatus.Paid
+        ? "Total paid (nothing to collect)"
+        : "Total to collect";
+}
+
+@functions {
+    string Egp(decimal value) =>
+        value.ToString("#,##0.##", CultureInfo.InvariantCulture) + " EGP";
+
+    // Turns 010..., +2010..., 002010... or 10... into 2010...
+    string WhatsAppNumber(string? phone)
+    {
+        string digits = new string((phone ?? "").Where(char.IsDigit).ToArray());
+
+        if (digits.Length == 0)
+        {
+            return "";
+        }
+
+        if (digits.StartsWith("00"))
+        {
+            digits = digits.Substring(2);
+        }
+
+        if (digits.StartsWith("0"))
+        {
+            digits = "20" + digits.Substring(1);
+        }
+        else if (!digits.StartsWith("20"))
+        {
+            digits = "20" + digits;
+        }
+
+        return digits;
+    }
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Order #@order.Id</h1>
+        <p class="muted small">
+            Placed @order.OrderDate.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+        </p>
+    </div>
+
+    <div class="cluster">
+        <span class="tag tag--status tag--lg @(order.Status == OrderStatus.Cancelled ? "" : "tag--gold")">
+            @order.Status
+        </span>
+
+        <a class="button button--ghost" asp-action="Index">
+            &larr; Back to orders
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="notice notice--success" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.4" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 12.5l2.5 2.5L16 9.5" />
+        </svg>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="notice notice--error" role="alert">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.4" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v5M12 16h.01" />
+        </svg>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<!-- CUSTOMER + DELIVERY -->
+<div class="order-grid">
+    <div class="panel">
+        <h2 class="h3" style="margin-bottom:var(--s2)">Customer</h2>
+
+        <ul class="kv">
+            <li>
+                <span>Name</span>
+                <span>@order.ReceiverName</span>
+            </li>
+
+            <li>
+                <span>Phone</span>
+                <span>
+                    <a href="tel:@order.Phone">@order.Phone</a>
+                </span>
+            </li>
+
+            @if (!string.IsNullOrEmpty(whatsApp))
+            {
+                <li>
+                    <span>WhatsApp</span>
+                    <span>
+                        <a href="https://wa.me/@whatsApp"
+                           target="_blank" rel="noopener">
+                            Open chat
+                        </a>
+                    </span>
+                </li>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(order.Email))
+            {
+                <li>
+                    <span>Email</span>
+                    <span>
+                        <a href="mailto:@order.Email">@order.Email</a>
+                    </span>
+                </li>
+            }
+
+            <li>
+                <span>Account</span>
+                <span>
+                    @(order.UserId != null ? "Registered customer" : "Guest checkout")
+                </span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="panel">
+        <h2 class="h3" style="margin-bottom:var(--s2)">Delivery</h2>
+
+        <ul class="kv">
+            <li>
+                <span>Address</span>
+                <span>@order.AddressLine</span>
+            </li>
+
+            <li>
+                <span>City</span>
+                <span>@order.City</span>
+            </li>
+
+            <li>
+                <span>Governorate</span>
+                <span>@order.Governorate</span>
+            </li>
+
+            @if (!string.IsNullOrWhiteSpace(order.Notes))
+            {
+                <li>
+                    <span>Notes</span>
+                    <span>@order.Notes</span>
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+
+<!-- ORDER + STATUS -->
+<div class="order-grid">
+    <div class="panel">
+        <h2 class="h3" style="margin-bottom:var(--s2)">Order</h2>
+
+        <ul class="kv">
+            <li>
+                <span>Status</span>
+                <span>@order.Status</span>
+            </li>
+
+            <li>
+                <span>Payment</span>
+                <span>@paymentText</span>
+            </li>
+
+            <li>
+                <span>@totalLabel</span>
+                <span>@Egp(order.Total)</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="panel">
+        <h2 class="h3" style="margin-bottom:var(--s2)">Change status</h2>
+
+        @if (Model.NextStatuses != null && Model.NextStatuses.Count > 0)
+        {
+            <div class="cluster">
+                @foreach (var next in Model.NextStatuses)
+                {
+                    if (next == OrderStatus.Cancelled)
+                    {
+                        <form asp-action="ChangeStatus" method="post"
+                              onsubmit="return confirm('Cancel this order? Its stock and coupon use will be given back.');">
+                            <input type="hidden" name="id" value="@order.Id" />
+                            <input type="hidden" name="newStatus" value="@next" />
+
+                            <button type="submit" class="button button--danger">
+                                Cancel order
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="ChangeStatus" method="post">
+                            <input type="hidden" name="id" value="@order.Id" />
+                            <input type="hidden" name="newStatus" value="@next" />
+
+                            <button type="submit" class="button button--primary">
+                                Mark as @next
+                            </button>
+                        </form>
+                    }
+                }
+            </div>
+        }
+        else
+        {
+            <p class="muted small">
+                This order is closed. Its status can't change anymore.
+            </p>
+        }
+    </div>
+</div>
+
+<!-- ITEMS -->
+<div class="table-scroll" style="margin-top:var(--s4)">
+    <table class="ltable">
+        <caption class="visually-hidden">
+            Items in order #@order.Id
+        </caption>
+
+        <thead>
+            <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Option</th>
+                <th scope="col" class="num">Qty</th>
+                <th scope="col" class="num">Unit price</th>
+                <th scope="col" class="num">Total</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in items)
+            {
+                var label = string.Join(" / ",
+                    new[] { item.Size, item.Color }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)));
+
+                <tr>
+                    <td>@item.ProductName</td>
+                    <td>@(label == "" ? "—" : label)</td>
+                    <td class="num">@item.Quantity</td>
+                    <td class="num">@Egp(item.UnitPrice)</td>
+                    <td class="num">@Egp(item.UnitPrice * item.Quantity)</td>
+                </tr>
+            }
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td colspan="4">Subtotal</td>
+                <td class="num">@Egp(order.Subtotal)</td>
+            </tr>
+
+            <tr>
+                <td colspan="4">Shipping</td>
+                <td class="num">@Egp(order.ShippingFee)</td>
+            </tr>
+
+            @if (order.DiscountAmount > 0)
+            {
+                <tr>
+                    <td colspan="4">Discount</td>
+                    <td class="num gold">− @Egp(order.DiscountAmount)</td>
+                </tr>
+            }
+
+            <tr>
+                <td colspan="4">@totalLabel</td>
+                <td class="num">@Egp(order.Total)</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+```

@@ -1,0 +1,9 @@
+﻿@model int
+<a class="cart-link" asp-controller="Cart" asp-action="Index" aria-label="Cart, @Model item(s)" title="Cart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M6 8h12l1 13H5L6 8z" />
+        <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+    </svg>
+    <span class="cart-link__text">Cart (@Model)</span>
+    <span class="cart-link__badge @(Model == 0 ? "is-zero" : "")" aria-hidden="true">@Model</span>
+</a>

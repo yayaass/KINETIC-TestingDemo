@@ -1,0 +1,22 @@
+﻿@model Coupon
+@{
+    ViewData["Title"] = "Delete coupon";
+}
+
+<div class="admin-toolbar">
+    <div>
+        <span class="eyebrow eyebrow--gold">Admin</span>
+        <h1>Delete coupon</h1>
+    </div>
+</div>
+
+<div class="panel confirm-box">
+    <p>Are you sure you want to delete the coupon <strong class="gold">@Model.Code</strong>?</p>
+    <p class="muted small">This cannot be undone. A coupon that was used in an order can't be deleted. Edit it and untick <em>Active</em> to turn it off instead.</p>
+
+    <form asp-action="Delete" method="post" class="form-actions">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="button button--danger">Yes, delete</button>
+        <a class="button button--ghost" asp-action="Index">Cancel</a>
+    </form>
+</div>
