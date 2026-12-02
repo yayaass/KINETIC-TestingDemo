@@ -4,7 +4,7 @@ SVV course project: **Learn & Demo a Testing Tool**.
 Tool: **xUnit** (.NET unit and integration testing framework).
 System under test (SUT): **KINETIC**, an accessories web store built with ASP.NET Core MVC (.NET 10) and EF Core.
 
-Team: *(write the group member names here)*
+Team: Yahia, Ramy, Seif, Mark
 
 ## Quick start (about 10 minutes)
 
