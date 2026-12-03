@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: test
+data:
+  slug: 00-first-test-add-to-cart
+  name: 00 First test - add to cart
+  runtime: browser
+  screen_size: desktop
+  groups:
+  - group_name: Group number 4
+    slug: group-number-4
+    steps:
+    - action: goto
+      action_details:
+        url: http://localhost:5148
+    - action: click
+      action_details:
+        selector: xpath=//P[normalize-space(text())="Designed for everyone"]/..
+      waiting_conditions:
+      - condition: elementIsVisible
+        is_active: false
+    - action: scroll
+      action_details:
+        scroll_inside: element
+        scroll_to: untilNextStepElementIsVisible
+        scroll_x: 0
+        scroll_y: 2858
+        scroll_direction: down
+        selector: xpath=//*[@data-theme="dark"]
+      waiting_conditions:
+      - condition: elementIsVisible
+        is_active: false
+      - condition: elementIsNotCovered
+        is_active: false
+    - action: click
+      action_details:
+        selector: xpath=//IMG[@alt="Metal Keychain — Keychains"]
+      waiting_conditions:
+      - condition: pageNavigationAfterExecution
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Add to cart"]
+    - action: click
+      action_details:
+        selector: xpath=//DIV[@data-drawer-close]
+    - action: click
+      action_details:
+        selector: xpath=//*[@title="Cart"]//*[name()="svg" and @fill="none"]
+    - action: assert
+      action_details:
+        assertion_property: visible
+        assertion_type: equal
+        assertion_expected_value: 'true'
+        selector: xpath=//DIV[@data-drawer-close]
+      waiting_conditions:
+      - condition: elementIsNotDisabled
+        is_active: false

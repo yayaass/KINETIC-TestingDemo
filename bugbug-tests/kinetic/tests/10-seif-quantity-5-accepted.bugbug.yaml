@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: test
+data:
+  slug: 10-seif-quantity-5-accepted
+  name: 10 Seif - quantity 5 accepted
+  runtime: browser
+  screen_size: desktop
+  groups:
+  - group_name: Group number 23
+    slug: group-number-23
+    steps:
+    - action: goto
+      action_details:
+        url: http://localhost:5148/Shop/Details/2
+    - action: dblClick
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Add to cart"]
+    - action: click
+      action_details:
+        selector: xpath=//DIV[@data-drawer-close]
+    - action: click
+      action_details:
+        selector: xpath=//*[@title="Cart"]//*[name()="svg" and @fill="none"]
+    - action: assert
+      action_details:
+        assertion_property: textContent
+        assertion_type: equal
+        assertion_expected_value: Your cart (5)
+        selector: xpath=//*[@id="drawerTitle"]
+      waiting_conditions:
+      - condition: elementIsNotDisabled
+        is_active: false

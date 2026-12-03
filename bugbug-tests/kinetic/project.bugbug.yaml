@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: project
+data:
+  name: KINETIC
+  slug: kinetic
+  homepage_url: http://localhost:5148/Shop/Details/7
+  tags:
+  - name: flaky
+    color: '#FFBF00'
+  settings:
+    general:
+      timezone: UTC
+      cloud_proxy: socks5://proxy2.bugbug.io:2080
+      default_local_run_timeout: 30.0
+      default_cloud_run_timeout: 60.0
+      default_sleep: 0.0
+      close_windows_on_successful_test_run: false
+      capture_dom_on_failure: true
+      collecting_logs: disabled
+    browser:
+      incognito_mode: true
+      language: en-US
+      media_devices_permission: always_accept
+      geolocation_permission: always_accept
+    screen_sizes:
+      desktop:
+        width: 1366
+        height: 786
+      mobile:
+        width: 500
+        height: 750
+    selectors:
+      generation_mode: automatic
+      included_attributes:
+      - data-testid
+      - data-test
+      non_semantic_classes_enabled: false
+    visual_regression:
+      default_max_diff: 10.0
+      pixel_threshold: 0.2
+      include_anti_aliasing: true
+    accessibility:
+      default_standard: wcag21aa
+      default_detect_issues_type: serious
+    waiting_conditions:
+    - condition: documentComplete
+    - condition: elementIsVisible
+    - condition: elementIsNotCovered
+    - condition: elementIsNotAnimating
+      is_active: false
+    - condition: elementIsNotDisabled
+    - condition: elementHasFocus
+    - condition: networkIdle
+      expected: 2

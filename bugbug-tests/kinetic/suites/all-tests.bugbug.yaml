@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: suite
+data:
+  suite_name: All tests
+  slug: all-tests
+  suite_settings:
+    run_in_parallel: false
+    auto_retry: 3
+    auto_add_new_tests: true
+  tests:
+  - test_source: 00-first-test-add-to-cart
+  - test_source: 01-bva-exactly-1000-accepted
+  - test_source: 02-bva-999-refused
+  - test_source: 03-bva-1001-accepted
+  - test_source: 04-dt-valid-coupon
+  - test_source: 05-dt-inactive
+  - test_source: 07-dt-usage-limit-reached
+  - test_source: 06-dt-expired
+  - test_source: 08-ramy-percentage-discount
+  - test_source: 09-ramy-fixed-discount
+  - test_source: 10-seif-quantity-5-accepted
+  - test_source: 11-seif-quantity-6-refused
+  - test_source: 12-mark-lowercase-with-spaces
+  - test_source: 13-mark-code-does-not-exist

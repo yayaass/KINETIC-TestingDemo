@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "generator": {
+    "product": "bugbug",
+    "version": "14.27.0"
+  },
+  "created_at": "2026-12-03T02:28:56.765143+00:00",
+  "export": {
+    "type": "project",
+    "origin": "webapp",
+    "source_project_id": "bcba9530-6242-4d43-bcda-c2b9281cf058",
+    "schema_version": "1.0"
+  },
+  "contents": {
+    "tests": 14,
+    "components": 0,
+    "suites": 1,
+    "profiles": 1
+  },
+  "file_folders": [],
+  "file_names": {}
+}

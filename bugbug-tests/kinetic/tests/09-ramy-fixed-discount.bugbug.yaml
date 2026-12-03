@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: test
+data:
+  slug: 09-ramy-fixed-discount
+  name: 09 Ramy - fixed discount
+  runtime: browser
+  screen_size: desktop
+  groups:
+  - group_name: Group number 21
+    slug: group-number-21
+    steps:
+    - action: goto
+      action_details:
+        url: http://localhost:5148/Shop/Details/5
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Add to cart"]
+    - action: click
+      action_details:
+        selector: xpath=//A[normalize-space(text())="Checkout"]
+      waiting_conditions:
+      - condition: elementIsNotCovered
+        is_active: false
+      - condition: pageNavigationAfterExecution
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: type
+      action_details:
+        value: test
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: click
+      action_details:
+        selector: xpath=//*[@name="Phone"]
+    - action: type
+      action_details:
+        value: '01092103566'
+        selector: xpath=//*[@name="Phone"]
+    - action: select
+      action_details:
+        select_type: text
+        value: Cairo (50.00 EGP, 2 days)
+        selector: xpath=//*[@name="Governorate"]
+      waiting_conditions:
+      - condition: elementIsNotCovered
+        is_active: false
+      - condition: elementHasFocus
+        is_active: false
+    - action: click
+      action_details:
+        selector: xpath=//*[@name="City"]
+    - action: type
+      action_details:
+        value: nasr
+        selector: xpath=//*[@name="City"]
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Street, building, floor, apartment")]
+    - action: type
+      action_details:
+        value: street2
+        selector: xpath=//*[contains(@placeholder,"Street, building, floor, apartment")]
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Enter a code")]
+    - action: type
+      action_details:
+        value: FIXED100
+        selector: xpath=//*[contains(@placeholder,"Enter a code")]
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Place order"]
+      waiting_conditions:
+      - condition: pageNavigationAfterExecution
+    - action: scroll
+      action_details:
+        scroll_inside: element
+        scroll_to: untilNextStepElementIsVisible
+        scroll_x: 0
+        scroll_y: 607
+        scroll_direction: down
+        selector: xpath=//*[@data-theme="dark"]
+      waiting_conditions:
+      - condition: elementIsVisible
+        is_active: false
+      - condition: elementIsNotCovered
+        is_active: false
+    - action: assert
+      action_details:
+        assertion_property: textContent
+        assertion_type: equal
+        assertion_expected_value: − 100 EGP
+        selector: xpath=//TD[normalize-space(text())="Discount"]/../TD[2]
+      waiting_conditions:
+      - condition: elementIsNotDisabled
+        is_active: false

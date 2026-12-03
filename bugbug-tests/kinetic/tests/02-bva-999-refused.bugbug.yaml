@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: test
+data:
+  slug: 02-bva-999-refused
+  name: 02 BVA - 999 - refused
+  runtime: browser
+  screen_size: desktop
+  groups:
+  - group_name: Group number 10
+    slug: group-number-10
+    steps:
+    - action: goto
+      action_details:
+        url: http://localhost:5148/Shop/Details/5
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Add to cart"]
+    - action: click
+      action_details:
+        selector: xpath=//DIV[@data-drawer-close]
+    - action: click
+      action_details:
+        selector: xpath=//*[@title="Cart"]//*[name()="svg" and @fill="none"]
+    - action: click
+      action_details:
+        selector: xpath=//A[normalize-space(text())="Checkout"]
+      waiting_conditions:
+      - condition: elementIsNotCovered
+        is_active: false
+      - condition: pageNavigationAfterExecution
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: type
+      action_details:
+        value: tets customeer
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: type
+      action_details:
+        value: '{right}{backspace}{backspace}st'
+        selector: xpath=//*[contains(@placeholder,"Who receives the parcel")]
+    - action: click
+      action_details:
+        selector: xpath=//*[@name="Phone"]
+    - action: type
+      action_details:
+        value: '01092103560'
+        selector: xpath=//*[@name="Phone"]
+    - action: select
+      action_details:
+        select_type: text
+        value: Cairo (50.00 EGP, 2 days)
+        selector: xpath=//*[@name="Governorate"]
+      waiting_conditions:
+      - condition: elementIsNotCovered
+        is_active: false
+      - condition: elementHasFocus
+        is_active: false
+    - action: click
+      action_details:
+        selector: xpath=//*[@name="City"]
+    - action: type
+      action_details:
+        value: nasr10
+        selector: xpath=//*[@name="City"]
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Street, building, floor, apartment")]
+    - action: type
+      action_details:
+        value: street1
+        selector: xpath=//*[contains(@placeholder,"Street, building, floor, apartment")]
+    - action: click
+      action_details:
+        selector: xpath=//*[@id="main-content"]/SECTION[2]/DIV
+    - action: click
+      action_details:
+        selector: xpath=//*[contains(@placeholder,"Enter a code")]
+    - action: type
+      action_details:
+        value: MIN1000
+        selector: xpath=//*[contains(@placeholder,"Enter a code")]
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Place order"]
+      waiting_conditions:
+      - condition: pageNavigationAfterExecution
+    - action: click
+      action_details:
+        selector: xpath=//SPAN[normalize-space(text())="Almost there"]/..
+    - action: assert
+      action_details:
+        assertion_property: textContent
+        assertion_type: equal
+        assertion_expected_value: This coupon needs a minimum order of 1000.00 EGP.
+        selector: xpath=//*[@role="alert"]//LI
+      waiting_conditions:
+      - condition: elementIsNotDisabled
+        is_active: false

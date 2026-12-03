@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://api.bugbug.io/v2/schema/yaml/v1/
+# BugBug YAML Format
+# Schema Version: 1.0
+# Documentation: https://docs.bugbug.io/yaml-schema
+schema_version: '1.0'
+schema_type: test
+data:
+  slug: 11-seif-quantity-6-refused
+  name: 11 Seif - quantity 6 refused
+  runtime: browser
+  screen_size: desktop
+  groups:
+  - group_name: Group number 24
+    slug: group-number-24
+    steps:
+    - action: goto
+      action_details:
+        url: http://localhost:5148/Shop/Details/2
+    - action: dblClick
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//*[@aria-label="Increase quantity"]
+    - action: click
+      action_details:
+        selector: xpath=//DIV[normalize-space(text())="A bold signet ring with a gold finish."]/../..
+    - action: click
+      action_details:
+        selector: xpath=//BUTTON[normalize-space(text())="Add to cart"]
+    - action: assert
+      action_details:
+        assertion_property: textContent
+        assertion_type: equal
+        assertion_expected_value: Only 5 available in stock (you already have 0 in your cart).
+        selector: xpath=//*[@id="addToCartForm"]//SPAN
+      waiting_conditions:
+      - condition: elementIsNotDisabled
+        is_active: false
